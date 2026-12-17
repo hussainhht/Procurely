@@ -1,0 +1,12 @@
+# Raw dataset: kept on local disk only (the CSV alone is ~163 MB, over GitHub's 100 MB limit)
+archive/
+archive.zip
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
