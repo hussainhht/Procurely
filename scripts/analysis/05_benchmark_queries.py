@@ -560,8 +560,10 @@ def main() -> None:
             print("   ->", payload["primary_answer"])
         elif "interpretations" in payload:
             print("   ->", list(payload["interpretations"].keys()))
-        else:
+        elif "verified_facts" in payload:
             print("   ->", payload["verified_facts"])
+        else:
+            print("   ->", {k: v for k, v in payload.items() if k not in ("question", "tier")})
 
     if args.output_json:
         save_json(res, args.output_json)

@@ -14,6 +14,7 @@ SCRIPTS = [
     ("02_data_quality.py", "02_quality.json"),
     ("03_statistical_analysis.py", "03_stats.json"),
     ("04_business_rules_check.py", "04_rules.json"),
+    ("04b_forensic_checks.py", "04b_forensic.json"),
     ("05_benchmark_queries.py", "05_benchmarks.json"),
 ]
 
