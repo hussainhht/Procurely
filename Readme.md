@@ -1,58 +1,71 @@
 # Procurely
 
-## Run Procurely
+Procurely answers questions about California state purchasing from July 2012 through June 2015. Ask how many orders a department created, compare acquisition methods or find the quarter with the highest recorded amount. Each analytical answer comes with the filters, result rows and timing behind it.
 
-Use the [Phase 5 setup and evaluation report](docs/phase5/README.md). Start the normal FastAPI application with the authenticated MongoDB reader configured. Inference defaults to disabled. For an authorized interactive session, use the scoped command in the report.
+This independent prototype was built for Penny Software’s AI Engineering assessment. [Assessment guide](docs/assessment.md) · [Setup](docs/setup.md) · [Evaluation](docs/evaluation.md) · [Recording guide](docs/demo.md)
 
-```powershell
-.venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+![Procurely workspace with suggested procurement questions](docs/screenshots/workspace.png)
+
+## From question to evidence
+
+“How many purchase orders were created in June 2014?” returns **10,222** distinct orders. “What about 2015?” keeps June and the count metric, returning **9,064**. That follow-up reuses the validated plan without a second model request.
+
+| Fiscal quarter ranking | Evidence and exact amounts |
+| --- | --- |
+| ![Ranked fiscal quarters by recorded amount](docs/screenshots/quarter.png) | ![Evidence panel with validated scope and database results](docs/screenshots/evidence.png) |
+
+Screenshots use the labeled scripted planner and the real read-only database. [Dark mode](docs/screenshots/dark.png) · [Conversation](docs/screenshots/conversation.png) · [Saved evaluation](docs/screenshots/evaluation.png)
+
+## Architecture
+
+```mermaid
+flowchart TD
+  CSV[California DGS CSV] --> ETL[Validate, transform and reconcile]
+  ETL -->|Loader account| DB[(MongoDB)]
+  User --> UI[React and TypeScript]
+  UI --> API[FastAPI and session memory]
+  API --> Context
+  subgraph LangGraph
+    Context[Guard and resolve context] -->|New analysis| Gemini[Gemini planning]
+    Context -->|Clear period change| Plan[Strict analytical plan]
+    Gemini --> Plan
+    Plan --> Compiler[Trusted Python compiler]
+    Compiler --> Reader[Bounded read-only aggregation]
+    Reader --> Answer[Deterministic Python answer]
+  end
+  Reader -->|Read| DB
+  DB -->|Verified rows| Reader
+  Answer --> Response[API response]
+  Context -->|Clarification or refusal| Response
+  Response --> View[React chat, evidence, charts and tables]
 ```
 
-In a second terminal run `cd frontend`, `npm.cmd ci`, `npm.cmd run build` and `npm.cmd run preview -- --host 127.0.0.1`. The Evaluation panel uses [saved Phase 5.1 evidence](docs/phase5/continuation.json). All three priority examples passed. A later HTTP 503 stopped the run before model comparison. See the [reliability report](docs/phase5/reliability.md) for the remaining limits and verification scope.
+- **Python, FastAPI and LangGraph** manage bounded conversation memory, clarification, planning, retrieval and response formatting. Gemini 3.5 Flash Lite is the default. Model selection preserves the conversation.
+- **Pydantic and PyMongo** separate model output from executable operations. Only the compiler chooses MongoDB stages. A dedicated reader, timeouts and result limits constrain execution. Decimal128 preserves money.
+- **React, Vite and Recharts** present concise summaries, exact tables and expandable evidence. The Evaluation view reads saved results without inference.
 
-## Optional Phase 4 scripted workspace
+## Run locally
 
-The [frontend guide](docs/frontend/README.md) covers the React workspace, keyboard controls, offline testing and usability review. With the local MongoDB reader configured, run the scripted demo from the repository root.
+Use Python 3.13, MongoDB Community 8, Node.js 22.19+ and npm. The [fresh-machine guide](docs/setup.md) covers [the Kaggle extract](https://www.kaggle.com/datasets/sohier/large-purchases-by-the-state-of-ca), dependencies, authenticated bootstrap, import, Gemini key setup and offline tests. The data and credentials are excluded from Git.
+
+After setup, run these commands from the project root in separate PowerShell terminals for a zero-token walkthrough.
 
 ```powershell
 .venv\Scripts\python -m uvicorn frontend.demo:app --host 127.0.0.1 --port 8000
 ```
 
-In a second terminal, run `cd frontend`, `npm.cmd ci` and `npm.cmd run dev`. Open the printed loopback URL and select a suggested question. Scripted plans use the real read-only database without model requests. The regular backend below keeps live chat disabled by default.
-
-## Phase 3 & 3.1 backend
-
-Phase 3.1 conversation memory, session management endpoints, and persistent live-budget controls are implemented and mock/integration verified. One controlled live smoke test was executed against `gemini-3.5-flash-lite`; live inference defaults to `ENABLE_LIVE_LLM=false`.
-
-Start the existing MongoDB instance and configure the reader-only settings using the [backend guide](docs/ai-agent/README.md). From the project root, install dependencies and start FastAPI on loopback.
-
 ```powershell
-uv pip install -r backend/requirements.txt
-$env:ENABLE_LIVE_LLM = 'false'
-.venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+Set-Location frontend
+npm.cmd run build
+npm.cmd run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Use `GET /api/health` and `GET /api/models` to check readiness and configuration, `POST /api/conversations` and `DELETE /api/conversations/{conversation_id}` to manage session memory, and `POST /api/chat` (with optional `conversation_id` and `model`) to submit questions. `POST /api/chat` returns `live_disabled` until explicitly enabled. Run the offline tests and mock evaluation in a second terminal.
+Open [the workspace](http://127.0.0.1:4173) and select a suggested question. For natural-language inference, [start the real backend](docs/setup.md#real-inference) with your own key. Live mode defaults to off. A persistent ledger enforces request pacing, model caps and conservative token reservations.
 
-```powershell
-.venv\Scripts\python -m unittest discover -s backend/tests -p test_unit.py -v
-.venv\Scripts\python -m unittest discover -s backend/tests -p test_integration.py -v
-.venv\Scripts\python -m backend.evaluate
-```
+## What was verified
 
-See the [verification report](docs/ai-agent/verification.md) for results and the [owner guide](docs/ai-agent/README.md#tests-and-evaluation) for future authorized live evaluation.
+The database contains **346,018 lines**, **204,002 department-and-order identities** and **111 departments**. Net recorded procurement totals **$151,243,580,498.20**. Credits and duplicate occurrences are retained. Contract ceilings may be restated, so these amounts do not establish payments.
 
-## Phase 2 data engineering
+All 62 selected offline tests passed, including 20 database benchmarks and 24 scripted agent scenarios. In the recorded Flash Lite evaluation, all three priority examples passed. A fourth comparison had correct data but incomplete prose. A fifth request stopped on HTTP 503. [Results, timings and limits](docs/evaluation.md) distinguish these runs from the scripted examples.
 
-Phase 2 loads the California DGS procurement extract into local MongoDB and checks it against the original CSV. The local database lives in `.local\mongodb\` (Git-ignored): data in `data\`, logs in `logs\`. See the [setup and recovery guide](docs/data-engineering/README.md) for the dataset, authenticated server and credentials.
-
-From the project root after setup, run the pipeline, read-only reconciliation, full test suite and benchmark report with these commands.
-
-```powershell
-.venv\Scripts\python -m data_engineering.pipeline
-.venv\Scripts\python -m data_engineering.verify
-.venv\Scripts\python -m unittest discover -s tests/data_engineering -v
-.venv\Scripts\python -m data_engineering.benchmark
-```
-
-[Requirements](docs/REQUIREMENTS.md) · [Phase 1 analysis](docs/data-analysis/SUMMARY.md) · [Phase 2 results](docs/data-engineering/results.md)
+This local prototype has no end-user authentication. Keep it on loopback. Conversation state expires, damaged order numbers can merge purchases, and valid plans can still misunderstand a question. Helium and Hydrogen have limited live evidence under the current settings.

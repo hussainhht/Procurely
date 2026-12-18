@@ -3,7 +3,9 @@
 **Version:** 1.0  
 **Project:** AI-Powered Procurement Assistant  
 **Purpose:** AI Engineer Internship Assessment  
-**Source:** `[Internship] Assessment for AI Engineer Candidates(1).docx`, pp. 1–3
+**Source:** `[Internship] Assessment for AI Engineer Candidates.docx`, pp. 1–3
+
+See the [final traceability matrix](assessment.md) for implementation status and evidence. This document preserves the original planning checklist.
 
 ## 1. Project Overview
 
@@ -133,7 +135,7 @@ Query validation is a recommended safety control. The required core flow is natu
 
 - The project is a working prototype, not a complete procurement management or purchasing system.
 - The procurement CSV is the primary knowledge source. Exact collection names, field names, data types, date semantics, order identifiers, spending definitions, and line-item identifiers must be confirmed through dataset exploration.
-- Use the dataset link in the original assessment document. The hyperlink target was not available in the extracted assessment text.
+- The original assessment links to [Large Purchases by the State of CA](https://www.kaggle.com/datasets/sohier/large-purchases-by-the-state-of-ca).
 - The frontend framework, Python framework, LLM provider, and agentic SDK remain implementation decisions within the allowed technical constraints.
 - Authentication, persistent chat history, dashboards, charts, deployment, RAG/vector search, and multi-agent orchestration are not explicitly required by the assessment. They may be considered after the mandatory functionality is complete.
 - Creativity and innovation are encouraged, but must not compromise the accuracy or completeness of the required solution.

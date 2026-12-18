@@ -1,6 +1,6 @@
 # Procurely workspace
 
-See [Phase 5](../phase5/README.md) for the normal FastAPI application and latest results. This walkthrough intentionally uses the scripted test provider.
+See [setup](../setup.md) for the normal FastAPI application and [evaluation](../evaluation.md) for the latest results. This walkthrough intentionally uses the scripted test provider.
 
 ## Local walkthrough
 
@@ -36,7 +36,7 @@ The optional [demo adapter](../../frontend/demo.py) injects fixed decisions into
 
 ## Verification
 
-Stop development servers first. Tests require ports 5184 and 8000 free and the configured local database. Playwright serves the built bundle with Vite preview and starts the scripted API, checks mock mode, runs Chromium and writes screenshots to the ignored `.local/phase5/` directory.
+Stop development servers first. Tests require ports 5184 and 5186 free and the configured local database. Playwright serves the built bundle with Vite preview and starts the scripted API, checks mock mode, runs Chromium and writes screenshots to the ignored `.local/phase6/` directory.
 
 ```powershell
 # From frontend
@@ -65,7 +65,7 @@ Gemini Neon reviewed the proposed layout and 12 rendered screenshots. Follow-up 
 | Recognition | Four tested starters, recent questions and clarification option | History disappears on reload |
 | Efficiency | Keyboard send, newline, focus shortcut, follow-up and table toggle tested | No export or bulk input |
 | Minimal design | Reviewed empty, ranked and evidence views with technical detail on demand | Very long lists require scrolling |
-| Error recovery | Simulated 429, invalid input, provider failure, database timeout and offline errors. Draft retained | No automatic retry or server cancellation |
+| Error recovery | Simulated 429, invalid input, provider failure, database timeout and offline errors. Failed questions stay editable in the thread | No automatic retry or server cancellation |
 | Help | Opened dataset, evaluation, settings and shortcut panels. Tested scripted examples | No user study or guided tutorial |
 
 The browser suite exercises model ID propagation using scripts. It provides no evidence of live model availability or accuracy.

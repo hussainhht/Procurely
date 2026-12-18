@@ -9,12 +9,12 @@ uv venv --python 3.13
 uv pip install -r requirements.txt
 ```
 
-On this workstation the server is already running. The server executable stays in `%LOCALAPPDATA%\Procurely\mongod.exe`. Its database files and logs live inside the project, in Git-ignored `.local\mongodb\`:
+For a new installation follow the [fresh-machine setup](../setup.md). The original local setup used an executable in `%LOCALAPPDATA%\Procurely\mongod.exe`. Its database files and logs live inside the project, in Git-ignored `.local\mongodb\`:
 
 - `.local\mongodb\data` holds the database files (`--dbpath`).
 - `.local\mongodb\logs\mongo.log` holds the server log (`--logpath`).
 
-To start the server after a reboot, run these lines from the repository root:
+For that installation layout only, start the server from the repository root.
 
 ```powershell
 $root = (Get-Location).Path

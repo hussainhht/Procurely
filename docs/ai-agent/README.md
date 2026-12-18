@@ -12,7 +12,7 @@ $env:ENABLE_LIVE_LLM = 'false'
 .venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-On this workstation .env.reader is already configured. For a fresh checkout the owner can extract only the two reader settings once from the existing offline configuration in PowerShell.
+See [the final setup guide](../setup.md) for a new installation. For a fresh checkout the owner can extract only the two reader settings once from the existing offline configuration in PowerShell.
 
 ```powershell
 if (!(Test-Path .env.reader)) {
@@ -95,4 +95,4 @@ Only **after owner authorization**, set ENABLE_LIVE_LLM to the exact value true 
 
 Mock evaluation always constructs scripted providers and uses MongoDB. It reads the original 20 questions and the saved Phase 2 expected results. Q17 and Q18 score clarification, and Q20 scores refusal. Four held-out cases check zero-dollar lines, LPA volume, an injection attempt and no results. No benchmarks are embedded in runtime prompts.
 
-See the [Phase 5 report](../phase5/README.md) for the current evaluation, limits and startup instructions. The [Phase 3 report](verification.md) describes earlier behavior.
+See [the evaluation](../evaluation.md) and [startup instructions](../setup.md) for the current application. The [Phase 3 report](verification.md) describes earlier behavior.
