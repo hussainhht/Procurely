@@ -5,8 +5,6 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import pandas as pd
-
 from common import (
     CSV_PATH,
     PDF_DOCUMENTED_COLUMNS,
@@ -142,7 +140,7 @@ def analyze_overview() -> dict:
             {
                 "po_number": po,
                 "departments": sorted(sub["Department Name"].unique().tolist()),
-                "row_count": int(len(sub)),
+                "row_count": len(sub),
             }
         )
 
@@ -175,14 +173,11 @@ def analyze_overview() -> dict:
         }
 
     # Distribution of rows per (Department Name, Purchase Order Number)
-    size_dist = po_dept_sizes.value_counts().sort_index()
     rows_per_po_summary = {
-        "total_dept_po_groups": int(len(po_dept_sizes)),
+        "total_dept_po_groups": len(po_dept_sizes),
         "single_row_dept_po": int((po_dept_sizes == 1).sum()),
         "multi_row_dept_po": multi_row_dept_po,
-        "pct_multi_row_dept_po": round(
-            multi_row_dept_po / len(po_dept_sizes) * 100, 4
-        ),
+        "pct_multi_row_dept_po": round(multi_row_dept_po / len(po_dept_sizes) * 100, 4),
         "mean_rows_per_dept_po": round(float(po_dept_sizes.mean()), 4),
         "median_rows_per_dept_po": float(po_dept_sizes.median()),
         "p90_rows_per_dept_po": float(po_dept_sizes.quantile(0.90)),
@@ -201,10 +196,12 @@ def analyze_overview() -> dict:
             "2_to_5_rows": int(((po_dept_sizes >= 2) & (po_dept_sizes <= 5)).sum()),
             "6_to_10_rows": int(((po_dept_sizes >= 6) & (po_dept_sizes <= 10)).sum()),
             "11_to_50_rows": int(((po_dept_sizes >= 11) & (po_dept_sizes <= 50)).sum()),
-            "51_to_100_rows": int(((po_dept_sizes >= 51) & (po_dept_sizes <= 100)).sum()),
+            "51_to_100_rows": int(
+                ((po_dept_sizes >= 51) & (po_dept_sizes <= 100)).sum()
+            ),
             "gt_100_rows": int((po_dept_sizes > 100).sum()),
         },
-        "po_only_distinct_count": int(len(po_only_sizes)),
+        "po_only_distinct_count": len(po_only_sizes),
         "po_only_max_rows": int(po_only_sizes.max()),
     }
 

@@ -6,7 +6,6 @@ import argparse
 from pathlib import Path
 
 import pandas as pd
-
 from common import load_typed_df, save_json
 
 
@@ -23,7 +22,7 @@ def run_forensic_checks() -> dict:
     gt1c["_implied_up"] = gt1c["_total_price"] / gt1c["_quantity"]
     gt1c["_up_err"] = (gt1c["_implied_up"] - gt1c["_unit_price"]).abs()
     arith_root = {
-        "total_diff_gt_0_01": int(len(gt1c)),
+        "total_diff_gt_0_01": len(gt1c),
         "explained_by_2dec_rounding_le_0_0051": int((gt1c["_up_err"] <= 0.0051).sum()),
         "unit_price_zero_with_positive_tp": int((gt1c["_unit_price"] == 0).sum()),
         "unexplained_nonzero_up_gt_0_01": int(
@@ -32,9 +31,13 @@ def run_forensic_checks() -> dict:
     }
 
     # 2. Excel scientific notation PO numbers
-    sci = df[df["Purchase Order Number"].str.contains(r"^\d+(?:\.\d+)?[eE]\+\d+$", regex=True)]
+    sci = df[
+        df["Purchase Order Number"].str.contains(
+            r"^\d+(?:\.\d+)?[eE]\+\d+$", regex=True
+        )
+    ]
     sci_summary = {
-        "rows": int(len(sci)),
+        "rows": len(sci),
         "distinct_po_strings": int(sci["Purchase Order Number"].nunique()),
         "by_department": sci["Department Name"].value_counts().to_dict(),
     }
@@ -42,8 +45,10 @@ def run_forensic_checks() -> dict:
     # 3. Family length 7 (trailing zero typo)
     f7 = df[df["Family"].str.len() == 7]
     family_len7 = {
-        "rows": int(len(f7)),
-        "distinct_values": f7[["Family", "Family Title"]].drop_duplicates().to_dict(orient="records"),
+        "rows": len(f7),
+        "distinct_values": f7[["Family", "Family Title"]]
+        .drop_duplicates()
+        .to_dict(orient="records"),
     }
 
     # 4. Missing Supplier Code & placeholder/redacted suppliers
@@ -52,17 +57,17 @@ def run_forensic_checks() -> dict:
     conf = df[df["Supplier Code"] == "1018638"]
     supplier_placeholders = {
         "missing_supplier_code": {
-            "rows": int(len(ms)),
+            "rows": len(ms),
             "net_spend": round(float(ms["_total_price"].sum(skipna=True)), 2),
             "fiscal_years": ms["Fiscal Year"].value_counts().to_dict(),
         },
         "code_0_unknown": {
-            "rows": int(len(unk)),
+            "rows": len(unk),
             "distinct_dept_po": int(unk["_dept_po"].nunique()),
             "net_spend": round(float(unk["_total_price"].sum(skipna=True)), 2),
         },
         "code_1018638_confidential": {
-            "rows": int(len(conf)),
+            "rows": len(conf),
             "distinct_dept_po": int(conf["_dept_po"].nunique()),
             "net_spend": round(float(conf["_total_price"].sum(skipna=True)), 2),
         },
@@ -80,11 +85,13 @@ def run_forensic_checks() -> dict:
             {
                 "department": s["Department Name"].iloc[0],
                 "po_number": s["Purchase Order Number"].iloc[0],
-                "rows": int(len(s)),
+                "rows": len(s),
                 "pos_sum": round(pos_sum, 2),
                 "neg_sum": round(neg_sum, 2),
                 "net_sum": round(float(v), 2),
-                "abs_neg_over_pos_ratio": round(abs(neg_sum) / pos_sum, 4) if pos_sum else None,
+                "abs_neg_over_pos_ratio": round(abs(neg_sum) / pos_sum, 4)
+                if pos_sum
+                else None,
             }
         )
 
@@ -93,7 +100,13 @@ def run_forensic_checks() -> dict:
     nu = df["Normalized UNSPSC"].str.strip()
     diff_nu = df[(cc != "") & (nu != "") & (cc.str[:8] != nu)]
     nu_diff_rows = diff_nu[
-        ["Department Name", "Purchase Order Number", "Classification Codes", "Normalized UNSPSC", "Commodity Title"]
+        [
+            "Department Name",
+            "Purchase Order Number",
+            "Classification Codes",
+            "Normalized UNSPSC",
+            "Commodity Title",
+        ]
     ].to_dict(orient="records")
 
     # 7. Location coordinate bounds
@@ -113,13 +126,26 @@ def run_forensic_checks() -> dict:
 
     # 8. Zero-dollar rows & 1 positive Qty/UP -> $0.00 TP row
     zero_tp = df[df["_total_price"] == 0]
-    weird_zero = df[(df["_quantity"] > 0) & (df["_unit_price"] > 0) & (df["_total_price"] == 0)]
+    weird_zero = df[
+        (df["_quantity"] > 0) & (df["_unit_price"] > 0) & (df["_total_price"] == 0)
+    ]
     zero_summary = {
-        "total_zero_tp_rows": int(len(zero_tp)),
+        "total_zero_tp_rows": len(zero_tp),
         "top_5_items": zero_tp["Item Name"].value_counts().head(5).to_dict(),
-        "top_5_departments": zero_tp["Department Name"].value_counts().head(5).to_dict(),
+        "top_5_departments": zero_tp["Department Name"]
+        .value_counts()
+        .head(5)
+        .to_dict(),
         "pos_qty_pos_up_zero_tp_rows": weird_zero[
-            ["Creation Date", "Department Name", "Purchase Order Number", "Item Name", "Quantity", "Unit Price", "Total Price"]
+            [
+                "Creation Date",
+                "Department Name",
+                "Purchase Order Number",
+                "Item Name",
+                "Quantity",
+                "Unit Price",
+                "Total Price",
+            ]
         ].to_dict(orient="records"),
     }
 

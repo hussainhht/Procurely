@@ -5,9 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
-
 from common import load_typed_df, save_json
 
 
@@ -36,10 +34,12 @@ def compute_benchmarks() -> dict:
             "distinct_dept_po": int(q01_df["_dept_po"].nunique()),
         },
         "sensitivity": {
-            "line_item_rows": int(len(q01_df)),
+            "line_item_rows": len(q01_df),
             "distinct_po_number_only": int(q01_df["Purchase Order Number"].nunique()),
             "using_purchase_date_jul_sep_2013_distinct_dept_po": int(
-                df[df["_purchase_date"].between("2013-07-01", "2013-09-30")]["_dept_po"].nunique()
+                df[df["_purchase_date"].between("2013-07-01", "2013-09-30")][
+                    "_dept_po"
+                ].nunique()
             ),
         },
     }
@@ -54,7 +54,7 @@ def compute_benchmarks() -> dict:
             "net_spend": round(float(q02_df["_total_price"].sum(skipna=True)), 2),
         },
         "sensitivity": {
-            "line_item_rows": int(len(q02_df)),
+            "line_item_rows": len(q02_df),
             "distinct_po_number_only": int(q02_df["Purchase Order Number"].nunique()),
         },
     }
@@ -114,26 +114,42 @@ def compute_benchmarks() -> dict:
     non_empty_item = df[df["Item Name"].str.strip() != ""]
     top5_raw_item = (
         non_empty_item.groupby("Item Name")
-        .agg(rows=("_dept_po", "size"), distinct_pos=("_dept_po", "nunique"), net_spend=("_total_price", "sum"))
+        .agg(
+            rows=("_dept_po", "size"),
+            distinct_pos=("_dept_po", "nunique"),
+            net_spend=("_total_price", "sum"),
+        )
         .sort_values("rows", ascending=False)
         .head(5)
     )
     top5_norm_item = (
         non_empty_item.groupby("_item_norm")
-        .agg(rows=("_dept_po", "size"), distinct_pos=("_dept_po", "nunique"), net_spend=("_total_price", "sum"))
+        .agg(
+            rows=("_dept_po", "size"),
+            distinct_pos=("_dept_po", "nunique"),
+            net_spend=("_total_price", "sum"),
+        )
         .sort_values("rows", ascending=False)
         .head(5)
     )
     top5_norm_by_po = (
         non_empty_item.groupby("_item_norm")
-        .agg(rows=("_dept_po", "size"), distinct_pos=("_dept_po", "nunique"), net_spend=("_total_price", "sum"))
+        .agg(
+            rows=("_dept_po", "size"),
+            distinct_pos=("_dept_po", "nunique"),
+            net_spend=("_total_price", "sum"),
+        )
         .sort_values("distinct_pos", ascending=False)
         .head(5)
     )
     top5_commodity = (
         df[df["Commodity Title"].str.strip() != ""]
         .groupby(["Normalized UNSPSC", "Commodity Title"])
-        .agg(rows=("_dept_po", "size"), distinct_pos=("_dept_po", "nunique"), net_spend=("_total_price", "sum"))
+        .agg(
+            rows=("_dept_po", "size"),
+            distinct_pos=("_dept_po", "nunique"),
+            net_spend=("_total_price", "sum"),
+        )
         .sort_values("rows", ascending=False)
         .head(5)
     )
@@ -141,19 +157,40 @@ def compute_benchmarks() -> dict:
         "question": "What are the top 5 most frequently ordered line items?",
         "tier": "Simple / Definition-Sensitive (FR-12)",
         "by_normalized_item_name_rows": [
-            {"item_name_norm": k, "rows": int(r["rows"]), "distinct_dept_po": int(r["distinct_pos"]), "net_spend": round(float(r["net_spend"]), 2)}
+            {
+                "item_name_norm": k,
+                "rows": int(r["rows"]),
+                "distinct_dept_po": int(r["distinct_pos"]),
+                "net_spend": round(float(r["net_spend"]), 2),
+            }
             for k, r in top5_norm_item.iterrows()
         ],
         "by_raw_item_name_rows": [
-            {"item_name": k, "rows": int(r["rows"]), "distinct_dept_po": int(r["distinct_pos"]), "net_spend": round(float(r["net_spend"]), 2)}
+            {
+                "item_name": k,
+                "rows": int(r["rows"]),
+                "distinct_dept_po": int(r["distinct_pos"]),
+                "net_spend": round(float(r["net_spend"]), 2),
+            }
             for k, r in top5_raw_item.iterrows()
         ],
         "by_normalized_item_name_distinct_po": [
-            {"item_name_norm": k, "distinct_dept_po": int(r["distinct_pos"]), "rows": int(r["rows"]), "net_spend": round(float(r["net_spend"]), 2)}
+            {
+                "item_name_norm": k,
+                "distinct_dept_po": int(r["distinct_pos"]),
+                "rows": int(r["rows"]),
+                "net_spend": round(float(r["net_spend"]), 2),
+            }
             for k, r in top5_norm_by_po.iterrows()
         ],
         "by_unspsc_commodity_title_rows": [
-            {"unspsc": k[0], "commodity_title": k[1], "rows": int(r["rows"]), "distinct_dept_po": int(r["distinct_pos"]), "net_spend": round(float(r["net_spend"]), 2)}
+            {
+                "unspsc": k[0],
+                "commodity_title": k[1],
+                "rows": int(r["rows"]),
+                "distinct_dept_po": int(r["distinct_pos"]),
+                "net_spend": round(float(r["net_spend"]), 2),
+            }
             for k, r in top5_commodity.iterrows()
         ],
     }
@@ -191,11 +228,16 @@ def compute_benchmarks() -> dict:
         "question": "How many CalCard purchases were recorded and what was their total spending across the dataset?",
         "tier": "Simple",
         "primary_answer": {
-            "line_items": int(len(cc_yes)),
+            "line_items": len(cc_yes),
             "distinct_dept_po": int(cc_yes["_dept_po"].nunique()),
             "net_spend": round(float(cc_yes["_total_price"].sum(skipna=True)), 2),
             "pct_of_total_rows": round(len(cc_yes) / len(df) * 100, 3),
-            "pct_of_total_spend": round(float(cc_yes["_total_price"].sum(skipna=True)) / float(df["_total_price"].sum(skipna=True)) * 100, 4),
+            "pct_of_total_spend": round(
+                float(cc_yes["_total_price"].sum(skipna=True))
+                / float(df["_total_price"].sum(skipna=True))
+                * 100,
+                4,
+            ),
             "median_line_spend": round(float(cc_yes["_total_price"].median()), 2),
             "mean_line_spend": round(float(cc_yes["_total_price"].mean()), 2),
         },
@@ -205,7 +247,11 @@ def compute_benchmarks() -> dict:
     fy1415 = df[df["Fiscal Year"] == "2014-2015"]
     top5_dept_1415 = (
         fy1415.groupby("Department Name")
-        .agg(net_spend=("_total_price", "sum"), distinct_dept_po=("_dept_po", "nunique"), rows=("_dept_po", "size"))
+        .agg(
+            net_spend=("_total_price", "sum"),
+            distinct_dept_po=("_dept_po", "nunique"),
+            rows=("_dept_po", "size"),
+        )
         .sort_values("net_spend", ascending=False)
         .head(5)
     )
@@ -224,10 +270,14 @@ def compute_benchmarks() -> dict:
     }
 
     # Q08: IT Goods vs IT Services in FY 2013-2014
-    fy1314_it = df[(df["Fiscal Year"] == "2013-2014") & (df["Acquisition Type"].isin(["IT Goods", "IT Services"]))]
-    it_cmp = (
-        fy1314_it.groupby("Acquisition Type")
-        .agg(rows=("_dept_po", "size"), distinct_dept_po=("_dept_po", "nunique"), net_spend=("_total_price", "sum"))
+    fy1314_it = df[
+        (df["Fiscal Year"] == "2013-2014")
+        & (df["Acquisition Type"].isin(["IT Goods", "IT Services"]))
+    ]
+    it_cmp = fy1314_it.groupby("Acquisition Type").agg(
+        rows=("_dept_po", "size"),
+        distinct_dept_po=("_dept_po", "nunique"),
+        net_spend=("_total_price", "sum"),
     )
     benchmarks["Q08"] = {
         "question": "Compare total spending and purchase order counts for IT Goods versus IT Services in Fiscal Year 2013-2014.",
@@ -246,7 +296,11 @@ def compute_benchmarks() -> dict:
     nonit_g = df[df["Acquisition Type"] == "NON-IT Goods"]
     top5_meth_nonitg = (
         nonit_g.groupby("Acquisition Method")
-        .agg(net_spend=("_total_price", "sum"), distinct_dept_po=("_dept_po", "nunique"), rows=("_dept_po", "size"))
+        .agg(
+            net_spend=("_total_price", "sum"),
+            distinct_dept_po=("_dept_po", "nunique"),
+            rows=("_dept_po", "size"),
+        )
         .sort_values("net_spend", ascending=False)
         .head(5)
     )
@@ -273,7 +327,7 @@ def compute_benchmarks() -> dict:
         lpa_by_fy.append(
             {
                 "fiscal_year": fy,
-                "lpa_rows": int(len(lpa_grp)),
+                "lpa_rows": len(lpa_grp),
                 "lpa_rows_pct": round(len(lpa_grp) / len(grp) * 100, 2),
                 "lpa_distinct_dept_po": int(lpa_grp["_dept_po"].nunique()),
                 "lpa_net_spend": round(lpa_s, 2),
@@ -299,7 +353,7 @@ def compute_benchmarks() -> dict:
         "primary_answer": {
             "net_spend": round(float(caltrans_sb["_total_price"].sum(skipna=True)), 2),
             "distinct_dept_po": int(caltrans_sb["_dept_po"].nunique()),
-            "line_items": int(len(caltrans_sb)),
+            "line_items": len(caltrans_sb),
             "distinct_suppliers": int(caltrans_sb["Supplier Code"].nunique()),
         },
     }
@@ -311,7 +365,11 @@ def compute_benchmarks() -> dict:
     ]
     top5_sb = (
         sb_df.groupby(["Supplier Code", "Supplier Name"])
-        .agg(net_spend=("_total_price", "sum"), distinct_dept_po=("_dept_po", "nunique"), rows=("_dept_po", "size"))
+        .agg(
+            net_spend=("_total_price", "sum"),
+            distinct_dept_po=("_dept_po", "nunique"),
+            rows=("_dept_po", "size"),
+        )
         .sort_values("net_spend", ascending=False)
         .head(5)
     )
@@ -332,16 +390,24 @@ def compute_benchmarks() -> dict:
 
     # Q13: YoY spending trend & growth rate for IT Goods + IT Services combined
     it_all = df[df["Acquisition Type"].isin(["IT Goods", "IT Services"])]
-    it_fy = it_all.groupby("Fiscal Year").agg(
-        net_spend=("_total_price", "sum"),
-        distinct_dept_po=("_dept_po", "nunique"),
-        rows=("_dept_po", "size"),
-    ).sort_index()
+    it_fy = (
+        it_all.groupby("Fiscal Year")
+        .agg(
+            net_spend=("_total_price", "sum"),
+            distinct_dept_po=("_dept_po", "nunique"),
+            rows=("_dept_po", "size"),
+        )
+        .sort_index()
+    )
     it_trend = []
     prev_spend = None
     for fy, r in it_fy.iterrows():
         s = float(r["net_spend"])
-        yoy = round((s - prev_spend) / prev_spend * 100, 2) if prev_spend is not None else None
+        yoy = (
+            round((s - prev_spend) / prev_spend * 100, 2)
+            if prev_spend is not None
+            else None
+        )
         it_trend.append(
             {
                 "fiscal_year": fy,
@@ -353,9 +419,17 @@ def compute_benchmarks() -> dict:
         )
         prev_spend = s
     # Also check including IT Telecommunications
-    it_with_tel = df[df["Acquisition Type"].isin(["IT Goods", "IT Services", "IT Telecommunications"])]
+    it_with_tel = df[
+        df["Acquisition Type"].isin(
+            ["IT Goods", "IT Services", "IT Telecommunications"]
+        )
+    ]
     it_tel_by_fy = {
-        fy: round(float(v), 2) for fy, v in it_with_tel.groupby("Fiscal Year")["_total_price"].sum().sort_index().items()
+        fy: round(float(v), 2)
+        for fy, v in it_with_tel.groupby("Fiscal Year")["_total_price"]
+        .sum()
+        .sort_index()
+        .items()
     }
     benchmarks["Q13"] = {
         "question": "What is the year-over-year spending trend and percentage growth rate for IT Goods and IT Services combined across FY 2012-2013 to FY 2014-2015?",
@@ -375,8 +449,8 @@ def compute_benchmarks() -> dict:
         "question": "For multi-line purchase orders (>1 line item) in the Department of Corrections and Rehabilitation, how many such POs exist, what is the average number of line items per PO, and what is the average and median PO total value?",
         "tier": "Complex / Multi-Step",
         "primary_answer": {
-            "total_cdcr_pos": int(len(cdcr_pos)),
-            "multi_line_pos": int(len(cdcr_multi)),
+            "total_cdcr_pos": len(cdcr_pos),
+            "multi_line_pos": len(cdcr_multi),
             "pct_multi_line": round(len(cdcr_multi) / len(cdcr_pos) * 100, 2),
             "avg_lines_per_multi_po": round(float(cdcr_multi["line_count"].mean()), 2),
             "max_lines_in_one_po": int(cdcr_multi["line_count"].max()),
@@ -393,7 +467,11 @@ def compute_benchmarks() -> dict:
     ]
     top5_seg_no_dhcs = (
         no_dhcs.groupby(["Segment", "Segment Title"])
-        .agg(net_spend=("_total_price", "sum"), distinct_dept_po=("_dept_po", "nunique"), rows=("_dept_po", "size"))
+        .agg(
+            net_spend=("_total_price", "sum"),
+            distinct_dept_po=("_dept_po", "nunique"),
+            rows=("_dept_po", "size"),
+        )
         .sort_values("net_spend", ascending=False)
         .head(5)
     )
@@ -411,7 +489,12 @@ def compute_benchmarks() -> dict:
             for k, r in top5_seg_no_dhcs.iterrows()
         ],
         "non_dhcs_total_net_spend": round(
-            float(df.loc[df["Department Name"] != "Health Care Services, Department of", "_total_price"].sum(skipna=True)),
+            float(
+                df.loc[
+                    df["Department Name"] != "Health Care Services, Department of",
+                    "_total_price",
+                ].sum(skipna=True)
+            ),
             2,
         ),
     }
@@ -457,19 +540,23 @@ def compute_benchmarks() -> dict:
                 "date_range": "2014-01-01 to 2014-03-31",
                 "net_spend": round(float(q17_cal["_total_price"].sum(skipna=True)), 2),
                 "distinct_dept_po": int(q17_cal["_dept_po"].nunique()),
-                "rows": int(len(q17_cal)),
+                "rows": len(q17_cal),
             },
             "fiscal_FY2013_2014_Q1_Jul_Sep_2013": {
                 "date_range": "2013-07-01 to 2013-09-30",
-                "net_spend": round(float(q17_fy1314["_total_price"].sum(skipna=True)), 2),
+                "net_spend": round(
+                    float(q17_fy1314["_total_price"].sum(skipna=True)), 2
+                ),
                 "distinct_dept_po": int(q17_fy1314["_dept_po"].nunique()),
-                "rows": int(len(q17_fy1314)),
+                "rows": len(q17_fy1314),
             },
             "fiscal_FY2014_2015_Q1_Jul_Sep_2014": {
                 "date_range": "2014-07-01 to 2014-09-30",
-                "net_spend": round(float(q17_fy1415["_total_price"].sum(skipna=True)), 2),
+                "net_spend": round(
+                    float(q17_fy1415["_total_price"].sum(skipna=True)), 2
+                ),
                 "distinct_dept_po": int(q17_fy1415["_dept_po"].nunique()),
-                "rows": int(len(q17_fy1415)),
+                "rows": len(q17_fy1415),
             },
         },
     }
@@ -486,18 +573,24 @@ def compute_benchmarks() -> dict:
         "interpretations": {
             "calendar_year_2013": {
                 "distinct_dept_po": int(ct_cy2013["_dept_po"].nunique()),
-                "line_items": int(len(ct_cy2013)),
-                "net_spend": round(float(ct_cy2013["_total_price"].sum(skipna=True)), 2),
+                "line_items": len(ct_cy2013),
+                "net_spend": round(
+                    float(ct_cy2013["_total_price"].sum(skipna=True)), 2
+                ),
             },
             "fiscal_year_2012_2013": {
                 "distinct_dept_po": int(ct_fy1213["_dept_po"].nunique()),
-                "line_items": int(len(ct_fy1213)),
-                "net_spend": round(float(ct_fy1213["_total_price"].sum(skipna=True)), 2),
+                "line_items": len(ct_fy1213),
+                "net_spend": round(
+                    float(ct_fy1213["_total_price"].sum(skipna=True)), 2
+                ),
             },
             "fiscal_year_2013_2014": {
                 "distinct_dept_po": int(ct_fy1314["_dept_po"].nunique()),
-                "line_items": int(len(ct_fy1314)),
-                "net_spend": round(float(ct_fy1314["_total_price"].sum(skipna=True)), 2),
+                "line_items": len(ct_fy1314),
+                "net_spend": round(
+                    float(ct_fy1314["_total_price"].sum(skipna=True)), 2
+                ),
             },
         },
     }
@@ -506,7 +599,11 @@ def compute_benchmarks() -> dict:
     neg = df[df["_total_price"] < 0]
     top3_neg_depts = (
         neg.groupby("Department Name")
-        .agg(neg_spend=("_total_price", "sum"), neg_rows=("_dept_po", "size"), distinct_pos=("_dept_po", "nunique"))
+        .agg(
+            neg_spend=("_total_price", "sum"),
+            neg_rows=("_dept_po", "size"),
+            distinct_pos=("_dept_po", "nunique"),
+        )
         .sort_values("neg_spend", ascending=True)
         .head(3)
     )
@@ -515,7 +612,7 @@ def compute_benchmarks() -> dict:
         "tier": "Edge Case (Negative Prices / Amendments)",
         "primary_answer": {
             "total_negative_spend": round(float(neg["_total_price"].sum()), 2),
-            "negative_row_count": int(len(neg)),
+            "negative_row_count": len(neg),
             "distinct_pos_affected": int(neg["_dept_po"].nunique()),
             "top_3_departments_by_negative_dollar_magnitude": [
                 {
@@ -548,7 +645,9 @@ def compute_benchmarks() -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Compute ground-truth benchmark queries.")
+    parser = argparse.ArgumentParser(
+        description="Compute ground-truth benchmark queries."
+    )
     parser.add_argument("--output-json", type=Path, default=None)
     args = parser.parse_args()
 
@@ -563,7 +662,10 @@ def main() -> None:
         elif "verified_facts" in payload:
             print("   ->", payload["verified_facts"])
         else:
-            print("   ->", {k: v for k, v in payload.items() if k not in ("question", "tier")})
+            print(
+                "   ->",
+                {k: v for k, v in payload.items() if k not in ("question", "tier")},
+            )
 
     if args.output_json:
         save_json(res, args.output_json)

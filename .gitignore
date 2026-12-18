@@ -1,6 +1,8 @@
 # Raw dataset: kept on local disk only (the CSV alone is ~163 MB, over GitHub's 100 MB limit)
 archive/
 archive.zip
+PURCHASE ORDER DATA EXTRACT 2012-2015_0.csv
+*.log
 
 # Python bytecode
 __pycache__/

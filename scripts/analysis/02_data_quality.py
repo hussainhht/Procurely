@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import re
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
 from common import load_typed_df, save_json
 
 DOCX_ACQ_METHODS = [
@@ -45,9 +43,11 @@ def derive_ca_fiscal_year(dt_series: pd.Series) -> pd.Series:
     res = pd.Series("", index=dt_series.index, dtype="object")
     valid = dt_series.notna()
     sy = start_yr[valid].astype(int)
-    res[valid] = pd.Series(sy, index=dt_series.index[valid]).astype(str) + "-" + pd.Series(
-        sy + 1, index=dt_series.index[valid]
-    ).astype(str)
+    res[valid] = (
+        pd.Series(sy, index=dt_series.index[valid]).astype(str)
+        + "-"
+        + pd.Series(sy + 1, index=dt_series.index[valid]).astype(str)
+    )
     return res
 
 
@@ -57,7 +57,13 @@ def analyze_quality() -> dict:
     raw_cols = [c for c in df.columns if not c.startswith("_")]
 
     # 1. Missingness by Fiscal Year & co-missingness of core item/price fields
-    item_price_cols = ["Item Name", "Item Description", "Quantity", "Unit Price", "Total Price"]
+    item_price_cols = [
+        "Item Name",
+        "Item Description",
+        "Quantity",
+        "Unit Price",
+        "Total Price",
+    ]
     missing_flags = pd.DataFrame(
         {c: (df[c].str.strip() == "") for c in item_price_cols}, index=df.index
     )
@@ -68,7 +74,7 @@ def analyze_quality() -> dict:
     missing_by_fy = {}
     for fy, grp in df.groupby("Fiscal Year", sort=True):
         missing_by_fy[fy] = {
-            "row_count": int(len(grp)),
+            "row_count": len(grp),
             "missing_pct": {
                 c: round(float((grp[c].str.strip() == "").mean() * 100), 2)
                 for c in [
@@ -96,12 +102,16 @@ def analyze_quality() -> dict:
     exact_dup_mask = df.duplicated(subset=raw_cols, keep=False)
     exact_dup_excess = int(df.duplicated(subset=raw_cols, keep="first").sum())
     exact_dup_rows_total = int(exact_dup_mask.sum())
-    exact_dup_groups = int(
-        df[exact_dup_mask].groupby(raw_cols, sort=False).ngroups
-    ) if exact_dup_rows_total > 0 else 0
+    exact_dup_groups = (
+        int(df[exact_dup_mask].groupby(raw_cols, sort=False).ngroups)
+        if exact_dup_rows_total > 0
+        else 0
+    )
 
     exact_dup_excess_mask = df.duplicated(subset=raw_cols, keep="first")
-    exact_dup_excess_spend = float(df.loc[exact_dup_excess_mask, "_total_price"].sum(skipna=True))
+    exact_dup_excess_spend = float(
+        df.loc[exact_dup_excess_mask, "_total_price"].sum(skipna=True)
+    )
 
     # Top exact duplicate groups
     top_exact_dups = []
@@ -149,7 +159,9 @@ def analyze_quality() -> dict:
     pd_invalid = pd_non_empty & df["_purchase_date"].isna()
 
     derived_fy = derive_ca_fiscal_year(df["_creation_date"])
-    fy_mismatch_mask = df["_creation_date"].notna() & (derived_fy != df["Fiscal Year"].str.strip())
+    fy_mismatch_mask = df["_creation_date"].notna() & (
+        derived_fy != df["Fiscal Year"].str.strip()
+    )
 
     # Purchase Date anomalies
     pd_valid = df["_purchase_date"].dropna()
@@ -160,7 +172,9 @@ def analyze_quality() -> dict:
     pd_after_2016 = df[df["_purchase_date"].dt.year > 2016]
 
     both_dates = df["_creation_date"].notna() & df["_purchase_date"].notna()
-    date_diff_days = (df.loc[both_dates, "_creation_date"] - df.loc[both_dates, "_purchase_date"]).dt.days
+    date_diff_days = (
+        df.loc[both_dates, "_creation_date"] - df.loc[both_dates, "_purchase_date"]
+    ).dt.days
     pd_after_cd = int((date_diff_days < 0).sum())
     pd_same_cd = int((date_diff_days == 0).sum())
     pd_before_cd = int((date_diff_days > 0).sum())
@@ -169,26 +183,44 @@ def analyze_quality() -> dict:
         "creation_date": {
             "missing": int((~cd_non_empty).sum()),
             "invalid_parse": int(cd_invalid.sum()),
-            "invalid_samples": df.loc[cd_invalid, "Creation Date"].value_counts().head(10).to_dict(),
-            "min": str(df["_creation_date"].min().date()) if df["_creation_date"].notna().any() else None,
-            "max": str(df["_creation_date"].max().date()) if df["_creation_date"].notna().any() else None,
+            "invalid_samples": df.loc[cd_invalid, "Creation Date"]
+            .value_counts()
+            .head(10)
+            .to_dict(),
+            "min": str(df["_creation_date"].min().date())
+            if df["_creation_date"].notna().any()
+            else None,
+            "max": str(df["_creation_date"].max().date())
+            if df["_creation_date"].notna().any()
+            else None,
             "by_calendar_year": {
                 str(int(k)): int(v)
-                for k, v in df["_creation_date"].dt.year.value_counts().sort_index().items()
+                for k, v in df["_creation_date"]
+                .dt.year.value_counts()
+                .sort_index()
+                .items()
             },
         },
         "fiscal_year_consistency": {
-            "distinct_fiscal_years": df["Fiscal Year"].value_counts().sort_index().to_dict(),
+            "distinct_fiscal_years": df["Fiscal Year"]
+            .value_counts()
+            .sort_index()
+            .to_dict(),
             "mismatch_with_creation_date_count": int(fy_mismatch_mask.sum()),
             "mismatch_samples": df.loc[
                 fy_mismatch_mask, ["Creation Date", "Fiscal Year", "Purchase Date"]
-            ].head(10).to_dict(orient="records"),
+            ]
+            .head(10)
+            .to_dict(orient="records"),
         },
         "purchase_date": {
             "missing": int((~pd_non_empty).sum()),
             "missing_pct": round(float((~pd_non_empty).mean() * 100), 4),
             "invalid_parse": int(pd_invalid.sum()),
-            "invalid_samples": df.loc[pd_invalid, "Purchase Date"].value_counts().head(15).to_dict(),
+            "invalid_samples": df.loc[pd_invalid, "Purchase Date"]
+            .value_counts()
+            .head(15)
+            .to_dict(),
             "min": str(pd_valid.min().date()) if len(pd_valid) else None,
             "max": str(pd_valid.max().date()) if len(pd_valid) else None,
             "year_distribution_outside_2012_2015": {
@@ -196,17 +228,31 @@ def analyze_quality() -> dict:
                 for y, c in pd_year_counts.items()
                 if y < 2012 or y > 2015
             },
-            "rows_before_2000": int(len(pd_before_2000)),
-            "rows_before_2012_07_01": int(len(pd_before_2012)),
-            "rows_after_2015_06_30": int(len(pd_after_2015_fy)),
-            "rows_after_2016": int(len(pd_after_2016)),
+            "rows_before_2000": len(pd_before_2000),
+            "rows_before_2012_07_01": len(pd_before_2012),
+            "rows_after_2015_06_30": len(pd_after_2015_fy),
+            "rows_after_2016": len(pd_after_2016),
             "extreme_early_samples": df.loc[
                 df["_purchase_date"].nsmallest(10).index,
-                ["Creation Date", "Purchase Date", "Fiscal Year", "Department Name", "Purchase Order Number", "Total Price"],
+                [
+                    "Creation Date",
+                    "Purchase Date",
+                    "Fiscal Year",
+                    "Department Name",
+                    "Purchase Order Number",
+                    "Total Price",
+                ],
             ].to_dict(orient="records"),
             "extreme_late_samples": df.loc[
                 df["_purchase_date"].nlargest(10).index,
-                ["Creation Date", "Purchase Date", "Fiscal Year", "Department Name", "Purchase Order Number", "Total Price"],
+                [
+                    "Creation Date",
+                    "Purchase Date",
+                    "Fiscal Year",
+                    "Department Name",
+                    "Purchase Order Number",
+                    "Total Price",
+                ],
             ].to_dict(orient="records"),
             "lag_creation_minus_purchase_days": {
                 "both_present_count": int(both_dates.sum()),
@@ -232,16 +278,36 @@ def analyze_quality() -> dict:
     tp_parse_fail = int((tp_non_empty & df["_total_price"].isna()).sum())
 
     # Currency formatting patterns
-    up_no_dollar = int((up_non_empty & ~df["Unit Price"].str.contains(r"\$", regex=True)).sum())
-    tp_no_dollar = int((tp_non_empty & ~df["Total Price"].str.contains(r"\$", regex=True)).sum())
-    up_has_comma = int((up_non_empty & df["Unit Price"].str.contains(",", regex=False)).sum())
-    tp_has_comma = int((tp_non_empty & df["Total Price"].str.contains(",", regex=False)).sum())
-    up_paren = int((up_non_empty & df["Unit Price"].str.contains(r"\(", regex=True)).sum())
-    tp_paren = int((tp_non_empty & df["Total Price"].str.contains(r"\(", regex=True)).sum())
-    up_minus_before_dollar = int((up_non_empty & df["Unit Price"].str.startswith("-$")).sum())
-    up_dollar_before_minus = int((up_non_empty & df["Unit Price"].str.startswith("$-")).sum())
-    tp_minus_before_dollar = int((tp_non_empty & df["Total Price"].str.startswith("-$")).sum())
-    tp_dollar_before_minus = int((tp_non_empty & df["Total Price"].str.startswith("$-")).sum())
+    up_no_dollar = int(
+        (up_non_empty & ~df["Unit Price"].str.contains(r"\$", regex=True)).sum()
+    )
+    tp_no_dollar = int(
+        (tp_non_empty & ~df["Total Price"].str.contains(r"\$", regex=True)).sum()
+    )
+    up_has_comma = int(
+        (up_non_empty & df["Unit Price"].str.contains(",", regex=False)).sum()
+    )
+    tp_has_comma = int(
+        (tp_non_empty & df["Total Price"].str.contains(",", regex=False)).sum()
+    )
+    up_paren = int(
+        (up_non_empty & df["Unit Price"].str.contains(r"\(", regex=True)).sum()
+    )
+    tp_paren = int(
+        (tp_non_empty & df["Total Price"].str.contains(r"\(", regex=True)).sum()
+    )
+    up_minus_before_dollar = int(
+        (up_non_empty & df["Unit Price"].str.startswith("-$")).sum()
+    )
+    up_dollar_before_minus = int(
+        (up_non_empty & df["Unit Price"].str.startswith("$-")).sum()
+    )
+    tp_minus_before_dollar = int(
+        (tp_non_empty & df["Total Price"].str.startswith("-$")).sum()
+    )
+    tp_dollar_before_minus = int(
+        (tp_non_empty & df["Total Price"].str.startswith("$-")).sum()
+    )
 
     # Signs of Quantity, Unit Price, Total Price
     q = df["_quantity"]
@@ -256,7 +322,13 @@ def analyze_quality() -> dict:
         return out
 
     sign_combos = (
-        pd.DataFrame({"qty": sign_label(q), "unit_price": sign_label(up), "total_price": sign_label(tp)})
+        pd.DataFrame(
+            {
+                "qty": sign_label(q),
+                "unit_price": sign_label(up),
+                "total_price": sign_label(tp),
+            }
+        )
         .value_counts()
         .reset_index(name="count")
         .to_dict(orient="records")
@@ -274,7 +346,9 @@ def analyze_quality() -> dict:
     )
     neg_in_po_with_pos = sum(
         1
-        for d, p in zip(neg_tp_df["Department Name"], neg_tp_df["Purchase Order Number"])
+        for d, p in zip(
+            neg_tp_df["Department Name"], neg_tp_df["Purchase Order Number"]
+        )
         if (d, p) in dept_po_has_pos
     )
     # Check exact cancellation pairs within (Dept, PO): does -tp match a +tp in same (Dept, PO)?
@@ -312,27 +386,28 @@ def analyze_quality() -> dict:
     disc_df["_signed_diff"] = calc_tp - tp[all_three]
     # Check how many discrepancies have Total Price == Unit Price (when Qty != 1)
     disc_gt1 = disc_df[disc_df["_abs_diff"] > 1.0]
-    tp_eq_up_in_disc = int(((disc_gt1["_total_price"] - disc_gt1["_unit_price"]).abs() <= 0.01).sum())
-    # Sign mismatch in arithmetic
-    sign_flip_in_disc = int(((disc_gt1["_calc_tp"] + disc_gt1["_total_price"]).abs() <= 0.01).sum())
-
-    top_arith_disc = (
-        disc_df.nlargest(15, "_abs_diff")[
-            [
-                "Creation Date",
-                "Department Name",
-                "Purchase Order Number",
-                "Supplier Name",
-                "Item Name",
-                "Quantity",
-                "Unit Price",
-                "Total Price",
-                "_calc_tp",
-                "_abs_diff",
-            ]
-        ]
-        .to_dict(orient="records")
+    tp_eq_up_in_disc = int(
+        ((disc_gt1["_total_price"] - disc_gt1["_unit_price"]).abs() <= 0.01).sum()
     )
+    # Sign mismatch in arithmetic
+    sign_flip_in_disc = int(
+        ((disc_gt1["_calc_tp"] + disc_gt1["_total_price"]).abs() <= 0.01).sum()
+    )
+
+    top_arith_disc = disc_df.nlargest(15, "_abs_diff")[
+        [
+            "Creation Date",
+            "Department Name",
+            "Purchase Order Number",
+            "Supplier Name",
+            "Item Name",
+            "Quantity",
+            "Unit Price",
+            "Total Price",
+            "_calc_tp",
+            "_abs_diff",
+        ]
+    ].to_dict(orient="records")
 
     # Non-integer quantities
     non_int_qty = int((q.notna() & (q % 1 != 0)).sum())
@@ -353,7 +428,9 @@ def analyze_quality() -> dict:
         "Total Price",
     ]
     top_tp_rows = df.loc[tp.nlargest(15).index, cols_outlier].to_dict(orient="records")
-    bottom_tp_rows = df.loc[tp.nsmallest(15).index, cols_outlier].to_dict(orient="records")
+    bottom_tp_rows = df.loc[tp.nsmallest(15).index, cols_outlier].to_dict(
+        orient="records"
+    )
     top_qty_rows = df.loc[q.nlargest(10).index, cols_outlier].to_dict(orient="records")
     top_up_rows = df.loc[up.nlargest(10).index, cols_outlier].to_dict(orient="records")
 
@@ -383,16 +460,27 @@ def analyze_quality() -> dict:
     calcard_vals = df["CalCard"].value_counts().to_dict()
 
     # Supplier Code <-> Supplier Name mapping
-    sup_valid = df[(df["Supplier Code"].str.strip() != "") & (df["Supplier Name"].str.strip() != "")]
+    sup_valid = df[
+        (df["Supplier Code"].str.strip() != "")
+        & (df["Supplier Name"].str.strip() != "")
+    ]
     names_per_code = sup_valid.groupby("Supplier Code")["Supplier Name"].nunique()
     codes_per_name = sup_valid.groupby("Supplier Name")["Supplier Code"].nunique()
-    codes_per_name_upper = sup_valid.assign(
-        _sn_norm=sup_valid["Supplier Name"].str.strip().str.upper()
-    ).groupby("_sn_norm")["Supplier Code"].nunique()
+    codes_per_name_upper = (
+        sup_valid.assign(_sn_norm=sup_valid["Supplier Name"].str.strip().str.upper())
+        .groupby("_sn_norm")["Supplier Code"]
+        .nunique()
+    )
 
     multi_name_code_samples = []
-    for sc in names_per_code[names_per_code > 1].sort_values(ascending=False).head(10).index:
-        names = sup_valid.loc[sup_valid["Supplier Code"] == sc, "Supplier Name"].unique().tolist()
+    for sc in (
+        names_per_code[names_per_code > 1].sort_values(ascending=False).head(10).index
+    ):
+        names = (
+            sup_valid.loc[sup_valid["Supplier Code"] == sc, "Supplier Name"]
+            .unique()
+            .tolist()
+        )
         multi_name_code_samples.append({"supplier_code": sc, "names": names})
 
     # Supplier Qualifications tokenization
@@ -414,12 +502,18 @@ def analyze_quality() -> dict:
     # Location parsing
     loc = df["Location"].str.strip()
     loc_non_empty = loc[loc != ""]
-    coord_pat = re.compile(r"\((-?\d+\.\d+),\s*(-?\d+\.\d+)\)")
-    loc_with_coords = int(loc_non_empty.str.contains(r"\(-?\d+\.\d+,\s*-?\d+\.\d+\)", regex=True).sum())
+    loc_with_coords = int(
+        loc_non_empty.str.contains(r"\(-?\d+\.\d+,\s*-?\d+\.\d+\)", regex=True).sum()
+    )
     loc_without_coords = int(len(loc_non_empty) - loc_with_coords)
-    loc_without_coords_samples = loc_non_empty[
-        ~loc_non_empty.str.contains(r"\(-?\d+\.\d+,\s*-?\d+\.\d+\)", regex=True)
-    ].value_counts().head(10).to_dict()
+    loc_without_coords_samples = (
+        loc_non_empty[
+            ~loc_non_empty.str.contains(r"\(-?\d+\.\d+,\s*-?\d+\.\d+\)", regex=True)
+        ]
+        .value_counts()
+        .head(10)
+        .to_dict()
+    )
 
     # UNSPSC hierarchy consistency
     cc = df["Classification Codes"].str.strip()
@@ -429,10 +523,14 @@ def analyze_quality() -> dict:
     nu_non_empty = nu[nu != ""]
     nu_len_dist = nu_non_empty.str.len().value_counts().sort_index().to_dict()
     nu_non_digit = int((~nu_non_empty.str.match(r"^\d+$")).sum())
-    nu_not_8digit_samples = nu_non_empty[nu_non_empty.str.len() != 8].value_counts().head(10).to_dict()
+    nu_not_8digit_samples = (
+        nu_non_empty[nu_non_empty.str.len() != 8].value_counts().head(10).to_dict()
+    )
 
     # Check prefix consistency: Segment (2), Family (4), Class (6) vs Normalized UNSPSC (8)
-    has_nu_and_comm = int(((nu != "") & (df["Commodity Title"].str.strip() != "")).sum())
+    has_nu_and_comm = int(
+        ((nu != "") & (df["Commodity Title"].str.strip() != "")).sum()
+    )
     has_nu_no_comm = int(((nu != "") & (df["Commodity Title"].str.strip() == "")).sum())
     no_nu_has_comm = int(((nu == "") & (df["Commodity Title"].str.strip() != "")).sum())
 
@@ -504,12 +602,12 @@ def analyze_quality() -> dict:
                 "net_total_price": round(net_tp_sum, 2),
                 "positive_total_price_sum": round(pos_tp_sum, 2),
                 "negative_total_price_sum": round(neg_tp_sum, 2),
-                "negative_total_price_row_count": int(len(neg_tp_df)),
+                "negative_total_price_row_count": len(neg_tp_df),
                 "zero_total_price_row_count": int((tp == 0).sum()),
                 "missing_total_price_row_count": int(tp.isna().sum()),
             },
             "negative_total_price_investigation": {
-                "total_negative_rows": int(len(neg_tp_df)),
+                "total_negative_rows": len(neg_tp_df),
                 "in_dept_po_with_positive_rows": int(neg_in_po_with_pos),
                 "pct_in_po_with_positive": round(
                     neg_in_po_with_pos / len(neg_tp_df) * 100, 2
@@ -568,7 +666,9 @@ def analyze_quality() -> dict:
                 "distinct_supplier_names_raw": int(codes_per_name.shape[0]),
                 "names_raw_with_multiple_codes": int((codes_per_name > 1).sum()),
                 "distinct_supplier_names_upper": int(codes_per_name_upper.shape[0]),
-                "names_upper_with_multiple_codes": int((codes_per_name_upper > 1).sum()),
+                "names_upper_with_multiple_codes": int(
+                    (codes_per_name_upper > 1).sum()
+                ),
                 "multi_name_code_samples": multi_name_code_samples,
             },
             "supplier_qualifications": {
@@ -576,14 +676,14 @@ def analyze_quality() -> dict:
                 "top_15_combinations": qual_combo_counts,
             },
             "zip_codes": {
-                "non_empty": int(len(z_non_empty)),
+                "non_empty": len(z_non_empty),
                 "valid_5digit": z_5digit,
                 "valid_zip_plus_4": z_zip4,
-                "non_standard_count": int(len(z_other)),
+                "non_standard_count": len(z_other),
                 "non_standard_top20": z_other.value_counts().head(20).to_dict(),
             },
             "location_field": {
-                "non_empty": int(len(loc_non_empty)),
+                "non_empty": len(loc_non_empty),
                 "with_coordinates": loc_with_coords,
                 "without_coordinates": loc_without_coords,
                 "without_coordinates_top10": loc_without_coords_samples,
