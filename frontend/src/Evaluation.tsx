@@ -49,8 +49,11 @@ export function Evaluation() {
             </p>
           )}
           <p>
-            Provider {t.provider_ms} ms, database {t.metadata?.db_ms ?? "n/a"}{" "}
-            ms, pacing {t.wait_ms} ms, total {t.total_ms} ms.
+            Provider {t.provider_ms} ms, database{" "}
+            {t.metadata?.db_ms == null
+              ? "not queried"
+              : t.metadata.db_ms + " ms"}
+            , pacing {t.wait_ms} ms, total {t.total_ms} ms.
           </p>
           <p>
             {t.tokens?.toLocaleString("en-US") ?? "Unknown"} reported tokens
@@ -118,7 +121,8 @@ export function Evaluation() {
         {combined.failed} failed provider requests.{" "}
         {combined.reported.toLocaleString("en-US")} tokens reported, plus{" "}
         {combined.reserved.toLocaleString("en-US")} reserved for unknown usage.
-        Totals include manual sessions.
+        Totals include manual sessions. Helium and Hydrogen have not completed
+        live verification with the revised settings.
       </p>
       <h3>Database and offline checks</h3>
       <p>

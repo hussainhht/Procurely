@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+
 from backend.config import Settings
 from backend.evaluate import IT, PLANS, f, q
 from backend.main import create_app

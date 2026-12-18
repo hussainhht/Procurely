@@ -11,7 +11,7 @@ async function shot(page: Page, name: string) {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.screenshot({ path: "../.local/phase51/" + name + ".png" });
+  await page.screenshot({ path: "../.local/phase6/" + name + ".png" });
 }
 async function audit(page: Page) {
   const report = await new AxeBuilder({ page })
@@ -111,8 +111,21 @@ test("navigation, theme and keyboard", async ({ page }) => {
   ]) {
     await button(page, title).click();
     await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+    if (title === "Settings" || title === "Dataset")
+      await shot(page, title.toLowerCase());
     await page.keyboard.press("Escape");
   }
+  await button(page, "system theme").click();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(22, 31, 44)",
+  );
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
   await button(page, "dark theme").click();
   await page.reload();
   await expect(button(page, "dark theme")).toHaveAttribute(
@@ -289,6 +302,18 @@ test("scoped answers, one note, failed follow-up and manual recovery", async ({
   await expect(page.locator(".answer")).toContainText(
     "10,222 distinct purchase orders in June 2014",
   );
+  await ask("What about 2015?");
+  await expect(page.locator(".answer").last()).toContainText(
+    "9,064 distinct purchase orders in June 2015",
+  );
+  await expect(page.locator(".quality")).toHaveCount(1);
+  await shot(page, "conversation");
+  await button(page, "Clear chat").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Clear chat" })
+    .click();
+  await ask("How many purchase orders were created in June 2014?");
   await page.locator(".quality summary").click();
   await shot(page, "single");
   await page.route(
