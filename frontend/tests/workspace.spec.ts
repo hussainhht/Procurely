@@ -1,0 +1,232 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { format } from "../src/Results";
+const input = (page: Page) => page.getByRole("textbox", { name: "Question" });
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+async function shot(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: "../.local/phase4/" + name + ".png" });
+}
+async function audit(page: Page) {
+  const report = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+  ).toEqual([]);
+}
+test.beforeEach(async ({ request }) => {
+  expect(await (await request.get("/api/models")).json()).toMatchObject({
+    mock: true,
+    live: false,
+  });
+});
+test("exact amounts", () => {
+  expect(format("net", "-9007199254740993.09")).toBe(
+    "-$9,007,199,254,740,993.09",
+  );
+  expect(format("net", null)).toBe("Unavailable");
+  expect(format("median", "0.005")).toBe("$0.005");
+});
+for (const mobile of [false, true])
+  for (const theme of ["light", "dark"] as const) {
+    const name = (mobile ? "mobile" : "desktop") + "-" + theme;
+    test(name, async ({ page }) => {
+      if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/");
+      await expect(
+        page.getByText("Scripted demo", { exact: true }),
+      ).toBeVisible();
+      await shot(page, name);
+      await page.getByText("Which fiscal quarter", { exact: false }).click();
+      await input(page).press("Enter");
+      await expect(page.locator(".bar").first()).toContainText(
+        "$28,804,820,727.65",
+      );
+      await shot(page, name + "-result");
+      await button(page, "View table").click();
+      await expect(page.locator("td").first()).toContainText("2014-2015 Q4");
+      await button(page, "View evidence").click();
+      await expect(page.getByRole("dialog")).toContainText("Database results");
+      await shot(page, name + "-evidence");
+      await audit(page);
+      await page.keyboard.press("Escape");
+      await expect(button(page, "View evidence")).toBeFocused();
+      await button(page, "View chart").click();
+      await audit(page);
+    });
+  }
+test("navigation, theme and keyboard", async ({ page }) => {
+  await page.goto("/");
+  await audit(page);
+  for (const title of [
+    "Dataset",
+    "Evaluation",
+    "Settings",
+    "Help & shortcuts",
+  ]) {
+    await button(page, title).click();
+    await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await button(page, "dark theme").click();
+  await page.reload();
+  await expect(button(page, "dark theme")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await audit(page);
+  await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused();
+  await input(page).press("Shift+Enter");
+  await expect(input(page)).toHaveValue("\n");
+  await page.setViewportSize({ width: 768, height: 900 });
+  await shot(page, "tablet");
+  await button(page, "Toggle navigation").click();
+  await button(page, "Dataset").click();
+  await expect(page.getByRole("dialog")).toContainText("346,018");
+});
+test("real sessions, model choice, follow-up and clear", async ({ page }) => {
+  await page.goto("/");
+  const asks: Record<string, string>[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/chat")) asks.push(r.postDataJSON());
+  });
+  const send = async (q: string, text: string) => {
+    await input(page).fill(q);
+    await input(page).press("Enter");
+    await expect(page.locator(".answer").last()).toContainText(text);
+  };
+  await send("How many orders in calendar year 2014?", "70,510");
+  await page.getByLabel("Model", { exact: true }).selectOption("gemini-helium");
+  await send("What about 2013?", "66,541");
+  expect(asks[1].model).toBe("gemini-helium");
+  await button(page, "New chat").click();
+  await send("IT spending in 2014?", "calendar year");
+  expect(asks[2].conversation_id).not.toBe(asks[1].conversation_id);
+  await send("Calendar year.", "$1,772,860,634.02");
+  await send("shipping", "unavailable");
+  await button(page, "Clear chat").click();
+  await page
+    .getByRole("dialog")
+    .getByText("Clear chat", { exact: true })
+    .last()
+    .click();
+  await expect(page.locator(".history button")).toHaveCount(1);
+  await page.locator(".history button").click();
+  await expect(page.locator(".answer")).toHaveCount(2);
+  await send("Show spending by fiscal year.", "2012-2013");
+  await expect(page.locator(".recharts-line-curve")).toBeVisible();
+  await shot(page, "trend");
+});
+test("pending, duplicate prevention, recoverable errors and offline", async ({
+  page,
+}) => {
+  let count = 0,
+    release!: () => void;
+  const wait = new Promise<void>((r) => (release = r));
+  let status = "rate_limit";
+  await page.route("**/api/chat", async (route) => {
+    count++;
+    await wait;
+    await route.fulfill({
+      status: status === "rate_limit" ? 429 : 503,
+      json: { status, message: "private detail" },
+    });
+  });
+  await page.goto("/");
+  await input(page).fill("Orders?");
+  await input(page).press("Enter");
+  await input(page).press("Enter");
+  await expect(button(page, "Send question")).toBeDisabled();
+  await shot(page, "loading");
+  release();
+  await expect(page.getByRole("alert")).toContainText("limit reached");
+  expect(count).toBe(1);
+  await shot(page, "error");
+  for (const [code, txt] of Object.entries({
+    db_timeout: "timed out",
+    db_unavailable: "Database unavailable",
+    invalid_request: "Check your question",
+    llm_unavailable: "did not respond",
+    live_disabled: "inference is disabled",
+  })) {
+    status = code;
+    await input(page).press("Enter");
+    await expect(page.getByRole("alert")).toContainText(txt);
+    await expect(page.getByRole("alert")).not.toContainText("private detail");
+  }
+  await page.route("**/api/chat", (r) => r.abort());
+  await input(page).press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Cannot reach");
+  await expect(input(page)).toHaveValue("Orders?");
+});
+test("disabled inference and unavailable registry entry", async ({ page }) => {
+  await page.route("**/api/models", (r) =>
+    r.fulfill({
+      json: {
+        mock: false,
+        live: false,
+        default: "a",
+        models: [
+          { id: "a", available: true },
+          { id: "b", available: false },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/health", (r) =>
+    r.fulfill({ json: { mock: false, live: false, status: "ready" } }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText("inference is disabled");
+  await expect(page.locator("option[value=b]")).toBeDisabled();
+  await input(page).fill("Orders?");
+  await expect(button(page, "Send question")).toBeDisabled();
+});
+test("narrow screen, remaining starters and new context", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/");
+  for (const i of [0, 2, 3]) {
+    await page.locator(".suggest button").nth(i).click();
+    await button(page, "Send question").click();
+    await expect(page.locator(".answer")).toBeVisible();
+    if (i === 0) await expect(page.locator(".answer")).toContainText("10,222");
+    if (i === 2) await expect(page.locator(".answer")).toContainText("3,839");
+    await shot(page, "narrow-" + i);
+    await button(page, "New chat").click();
+  }
+});
+test("empty and token evidence", async ({ page }) => {
+  await page.route("**/api/chat", (r) =>
+    r.fulfill({
+      json: {
+        ...r.request().postDataJSON(),
+        conversation_id: "a",
+        mock: true,
+        status: "empty",
+        answer: "No matching records were found.",
+        data: [],
+        notes: [],
+        metadata: {
+          db_ms: 1,
+          elapsed_ms: 2,
+          usage: [{ input: 12, total: 15 }],
+        },
+      },
+    }),
+  );
+  await page.goto("/");
+  await input(page).fill("Nothing");
+  await input(page).press("Enter");
+  await expect(page.locator(".answer")).toContainText("No matching");
+  await button(page, "View evidence").click();
+  await expect(page.getByRole("dialog")).toContainText("total 15");
+});
