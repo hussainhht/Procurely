@@ -1,0 +1,891 @@
+{
+  "Q01": {
+    "expected": 16543,
+    "actual": 16543,
+    "pass": true,
+    "ms": 96.56,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "creation_date_1_po_key_1",
+      "documents": 0,
+      "keys": 28443,
+      "cursor_ms": 57
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 448
+    }
+  },
+  "Q02": {
+    "expected": 10222,
+    "actual": 10222,
+    "pass": true,
+    "ms": 31.11,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "creation_date_1_po_key_1",
+      "documents": 0,
+      "keys": 17616,
+      "cursor_ms": 32
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 438
+    }
+  },
+  "Q03": {
+    "expected": [
+      [
+        "2014-2015 Q4",
+        "28804820727.65"
+      ],
+      [
+        "2012-2013 Q3",
+        "25788088561.68"
+      ],
+      [
+        "2012-2013 Q4",
+        "19013469394.04"
+      ]
+    ],
+    "actual": [
+      [
+        "2014-2015 Q4",
+        "28804820727.65"
+      ],
+      [
+        "2012-2013 Q3",
+        "25788088561.68"
+      ],
+      [
+        "2012-2013 Q4",
+        "19013469394.04"
+      ]
+    ],
+    "pass": true,
+    "ms": 710.79,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 718
+    }
+  },
+  "Q04": {
+    "expected": [
+      [
+        "MEDICAL SUPPLIES",
+        3839
+      ],
+      [
+        "CONTRACT",
+        3103
+      ],
+      [
+        "TONER",
+        1918
+      ],
+      [
+        "EW",
+        1632
+      ],
+      [
+        "OFFICE SUPPLIES",
+        1570
+      ]
+    ],
+    "actual": [
+      [
+        "MEDICAL SUPPLIES",
+        3839
+      ],
+      [
+        "CONTRACT",
+        3103
+      ],
+      [
+        "TONER",
+        1918
+      ],
+      [
+        "EW",
+        1632
+      ],
+      [
+        "OFFICE SUPPLIES",
+        1570
+      ]
+    ],
+    "pass": true,
+    "ms": 1724.02,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 1773
+    }
+  },
+  "Q05": {
+    "expected": [
+      [
+        "2012-2013",
+        "61912420939.42",
+        66238
+      ],
+      [
+        "2013-2014",
+        "42470675654.96",
+        68749
+      ],
+      [
+        "2014-2015",
+        "46860483903.82",
+        69015
+      ]
+    ],
+    "actual": [
+      [
+        "2012-2013",
+        "61912420939.42",
+        66238
+      ],
+      [
+        "2013-2014",
+        "42470675654.96",
+        68749
+      ],
+      [
+        "2014-2015",
+        "46860483903.82",
+        69015
+      ]
+    ],
+    "pass": true,
+    "ms": 2218.49,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 2248
+    }
+  },
+  "Q06": {
+    "expected": {
+      "rows": 5372,
+      "net": "28587463.63",
+      "orders": 3793
+    },
+    "actual": {
+      "orders": 3793,
+      "net": "28587463.63",
+      "rows": 5372
+    },
+    "pass": true,
+    "ms": 46.17,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "calcard_1",
+      "documents": 5372,
+      "keys": 5372,
+      "cursor_ms": 45
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 572
+    }
+  },
+  "Q07": {
+    "expected": [
+      [
+        "Health Care Services, Department of",
+        "26634934975.02"
+      ],
+      [
+        "Social Services, Department of",
+        "3170170253.59"
+      ],
+      [
+        "High Speed Rail Authority, California",
+        "2550645471.57"
+      ],
+      [
+        "Transportation, Department of",
+        "1422589504.81"
+      ],
+      [
+        "Corrections and Rehabilitation, Department of",
+        "1307598502.58"
+      ]
+    ],
+    "actual": [
+      [
+        "Health Care Services, Department of",
+        "26634934975.02"
+      ],
+      [
+        "Social Services, Department of",
+        "3170170253.59"
+      ],
+      [
+        "High Speed Rail Authority, California",
+        "2550645471.57"
+      ],
+      [
+        "Transportation, Department of",
+        "1422589504.81"
+      ],
+      [
+        "Corrections and Rehabilitation, Department of",
+        "1307598502.58"
+      ]
+    ],
+    "pass": true,
+    "ms": 659.03,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 672
+    }
+  },
+  "Q08": {
+    "expected": [
+      [
+        "IT Goods",
+        "591877109.27",
+        8527
+      ],
+      [
+        "IT Services",
+        "1113701541.98",
+        2898
+      ]
+    ],
+    "actual": [
+      [
+        "IT Goods",
+        "591877109.27",
+        8527
+      ],
+      [
+        "IT Services",
+        "1113701541.98",
+        2898
+      ]
+    ],
+    "pass": true,
+    "ms": 113.0,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "acquisition_type_1_fiscal_year_1_total_price_1_po_key_1",
+      "documents": 0,
+      "keys": 21513,
+      "cursor_ms": 114
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 682
+    }
+  },
+  "Q09": {
+    "expected": [
+      [
+        "Statewide Contract",
+        "1721086545.16"
+      ],
+      [
+        "Informal Competitive",
+        "709716755.05"
+      ],
+      [
+        "Formal Competitive",
+        "564891697.36"
+      ],
+      [
+        "SB/DVBE Option",
+        "392102798.38"
+      ],
+      [
+        "NCB",
+        "267798097.71"
+      ]
+    ],
+    "actual": [
+      [
+        "Statewide Contract",
+        "1721086545.16"
+      ],
+      [
+        "Informal Competitive",
+        "709716755.05"
+      ],
+      [
+        "Formal Competitive",
+        "564891697.36"
+      ],
+      [
+        "SB/DVBE Option",
+        "392102798.38"
+      ],
+      [
+        "NCB",
+        "267798097.71"
+      ]
+    ],
+    "pass": true,
+    "ms": 718.71,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 752
+    },
+    "unhinted": {
+      "scan": "IXSCAN",
+      "index": "acquisition_type_1_fiscal_year_1_total_price_1_po_key_1",
+      "documents": 215083,
+      "keys": 215083,
+      "cursor_ms": 1360
+    }
+  },
+  "Q10": {
+    "expected": [
+      [
+        "2012-2013",
+        "1019629584.63",
+        "61912420939.42",
+        "1.647"
+      ],
+      [
+        "2013-2014",
+        "1324387688.84",
+        "42470675654.96",
+        "3.118"
+      ],
+      [
+        "2014-2015",
+        "1658869090.79",
+        "46860483903.82",
+        "3.540"
+      ]
+    ],
+    "actual": [
+      [
+        "2012-2013",
+        "1019629584.63",
+        "61912420939.42",
+        "1.647"
+      ],
+      [
+        "2013-2014",
+        "1324387688.84",
+        "42470675654.96",
+        "3.118"
+      ],
+      [
+        "2014-2015",
+        "1658869090.79",
+        "46860483903.82",
+        "3.540"
+      ]
+    ],
+    "pass": true,
+    "ms": 860.16,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 851
+    }
+  },
+  "Q11": {
+    "expected": {
+      "net": "43905445.21",
+      "orders": 812
+    },
+    "actual": {
+      "orders": 812,
+      "net": "43905445.21"
+    },
+    "pass": true,
+    "ms": 12.44,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "department_name_1_fiscal_year_1_acquisition_method_1",
+      "documents": 1111,
+      "keys": 1111,
+      "cursor_ms": 11
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 605
+    }
+  },
+  "Q12": {
+    "expected": [
+      [
+        [
+          "1748084",
+          "MANAGEMENT SOLUTION, LLC"
+        ],
+        "598187819.00"
+      ],
+      [
+        [
+          "1068480",
+          "Intuitive Health Services"
+        ],
+        "236596650.82"
+      ],
+      [
+        [
+          "32558",
+          "Dataskill, Inc."
+        ],
+        "149454265.28"
+      ],
+      [
+        [
+          "1651940",
+          "Pinnacle Health Services, Inc"
+        ],
+        "129937044.30"
+      ],
+      [
+        [
+          "52705",
+          "ExMed Inc."
+        ],
+        "80883927.76"
+      ]
+    ],
+    "actual": [
+      [
+        [
+          "1748084",
+          "MANAGEMENT SOLUTION, LLC"
+        ],
+        "598187819.00"
+      ],
+      [
+        [
+          "1068480",
+          "Intuitive Health Services"
+        ],
+        "236596650.82"
+      ],
+      [
+        [
+          "32558",
+          "Dataskill, Inc."
+        ],
+        "149454265.28"
+      ],
+      [
+        [
+          "1651940",
+          "Pinnacle Health Services, Inc"
+        ],
+        "129937044.30"
+      ],
+      [
+        [
+          "52705",
+          "ExMed Inc."
+        ],
+        "80883927.76"
+      ]
+    ],
+    "pass": true,
+    "ms": 1094.34,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 1182
+    }
+  },
+  "Q13": {
+    "expected": [
+      [
+        "2012-2013",
+        "1737916210.20",
+        null
+      ],
+      [
+        "2013-2014",
+        "1705578651.25",
+        "-1.86"
+      ],
+      [
+        "2014-2015",
+        "2592592913.70",
+        "52.01"
+      ]
+    ],
+    "actual": [
+      [
+        "2012-2013",
+        "1737916210.20",
+        null
+      ],
+      [
+        "2013-2014",
+        "1705578651.25",
+        "-1.86"
+      ],
+      [
+        "2014-2015",
+        "2592592913.70",
+        "52.01"
+      ]
+    ],
+    "pass": true,
+    "ms": 138.15,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "acquisition_type_1_fiscal_year_1_total_price_1_po_key_1",
+      "documents": 0,
+      "keys": 62416,
+      "cursor_ms": 146
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 678
+    }
+  },
+  "Q14": {
+    "expected": {
+      "orders": 4929,
+      "lines": "5.36",
+      "average": "249016.97",
+      "median": "13004.30"
+    },
+    "actual": {
+      "orders": 4929,
+      "lines": "5.36",
+      "average": "249016.97",
+      "median": "13004.30"
+    },
+    "pass": true,
+    "ms": 676.48,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "department_name_1_fiscal_year_1_acquisition_method_1",
+      "documents": 57537,
+      "keys": 57537,
+      "cursor_ms": 654
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 1362
+    }
+  },
+  "Q15": {
+    "expected": [
+      [
+        [
+          "85000000",
+          "Healthcare Services"
+        ],
+        "12203463905.79"
+      ],
+      [
+        [
+          "80000000",
+          "Management and Business Professionals and Administrative Services"
+        ],
+        "5098246321.45"
+      ],
+      [
+        [
+          "81000000",
+          "Engineering and Research and Technology Based Services"
+        ],
+        "4295080872.80"
+      ],
+      [
+        [
+          "93000000",
+          "Politics and Civic Affairs Services"
+        ],
+        "3849930092.93"
+      ],
+      [
+        [
+          "86000000",
+          "Education and Training Services"
+        ],
+        "3353369737.58"
+      ]
+    ],
+    "actual": [
+      [
+        [
+          "85000000",
+          "Healthcare Services"
+        ],
+        "12203463905.79"
+      ],
+      [
+        [
+          "80000000",
+          "Management and Business Professionals and Administrative Services"
+        ],
+        "5098246321.45"
+      ],
+      [
+        [
+          "81000000",
+          "Engineering and Research and Technology Based Services"
+        ],
+        "4295080872.80"
+      ],
+      [
+        [
+          "93000000",
+          "Politics and Civic Affairs Services"
+        ],
+        "3849930092.93"
+      ],
+      [
+        [
+          "86000000",
+          "Education and Training Services"
+        ],
+        "3353369737.58"
+      ]
+    ],
+    "pass": true,
+    "ms": 1924.39,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 1531
+    },
+    "unhinted": {
+      "scan": "IXSCAN",
+      "index": "department_name_1_fiscal_year_1_acquisition_method_1",
+      "documents": 343156,
+      "keys": 343157,
+      "cursor_ms": 3420
+    }
+  },
+  "Q16": {
+    "expected": [
+      [
+        "Health Care Services, Department of||04-36069",
+        "11121764000.03"
+      ],
+      [
+        "Health Care Services, Department of||03-76182",
+        "9461076000.04"
+      ],
+      [
+        "Health Care Services, Department of||11-88134",
+        "7337038064.00"
+      ],
+      [
+        "Health Care Services, Department of||04-35765",
+        "5413666000.03"
+      ],
+      [
+        "Health Care Services, Department of||10-87050",
+        "3509792000.00"
+      ]
+    ],
+    "actual": [
+      [
+        "Health Care Services, Department of||04-36069",
+        "11121764000.03"
+      ],
+      [
+        "Health Care Services, Department of||03-76182",
+        "9461076000.04"
+      ],
+      [
+        "Health Care Services, Department of||11-88134",
+        "7337038064.00"
+      ],
+      [
+        "Health Care Services, Department of||04-35765",
+        "5413666000.03"
+      ],
+      [
+        "Health Care Services, Department of||10-87050",
+        "3509792000.00"
+      ]
+    ],
+    "pass": true,
+    "ms": 3544.59,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 2831
+    }
+  },
+  "Q17": {
+    "expected": [
+      [
+        "2013-2014 Q1",
+        "12554601092.33"
+      ],
+      [
+        "2013-2014 Q3",
+        "10118001668.73"
+      ],
+      [
+        "2014-2015 Q1",
+        "5937650423.76"
+      ]
+    ],
+    "actual": [
+      [
+        "2013-2014 Q1",
+        "12554601092.33"
+      ],
+      [
+        "2013-2014 Q3",
+        "10118001668.73"
+      ],
+      [
+        "2014-2015 Q1",
+        "5937650423.76"
+      ]
+    ],
+    "pass": true,
+    "ms": 619.28,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 616
+    }
+  },
+  "Q18": {
+    "expected": {
+      "2013": 5107,
+      "2012-2013": 5122,
+      "2013-2014": 4695
+    },
+    "actual": {
+      "2013": 5107,
+      "2012-2013": 5122,
+      "2013-2014": 4695
+    },
+    "pass": true,
+    "ms": 187.07,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "department_name_1_fiscal_year_1_acquisition_method_1",
+      "documents": 17644,
+      "keys": 17644,
+      "cursor_ms": 183
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 565
+    }
+  },
+  "Q19": {
+    "expected": {
+      "net": "-171776031.56",
+      "departments": [
+        [
+          "Public Health, Department of",
+          "-49181852.99"
+        ],
+        [
+          "Health Care Services, Department of",
+          "-27235192.61"
+        ],
+        [
+          "Community Services and Development, Department of",
+          "-21407801.08"
+        ]
+      ]
+    },
+    "actual": {
+      "net": "-171776031.56",
+      "departments": [
+        [
+          "Public Health, Department of",
+          "-49181852.99"
+        ],
+        [
+          "Health Care Services, Department of",
+          "-27235192.61"
+        ],
+        [
+          "Community Services and Development, Department of",
+          "-21407801.08"
+        ]
+      ]
+    },
+    "pass": true,
+    "ms": 13.21,
+    "plan": {
+      "scan": "IXSCAN",
+      "index": "is_negative_adjustment_1",
+      "documents": 1438,
+      "keys": 1438,
+      "cursor_ms": 11
+    },
+    "natural": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 648
+    }
+  },
+  "Q20": {
+    "expected": 0,
+    "actual": 0,
+    "pass": true,
+    "ms": 447.48,
+    "plan": {
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 452
+    }
+  }
+}
