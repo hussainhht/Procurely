@@ -1,3 +1,4 @@
+import json
 import re
 from time import perf_counter
 from typing import TypedDict
@@ -7,9 +8,11 @@ from langsmith import tracing_context
 from pydantic import ValidationError
 from pymongo.errors import PyMongoError
 
+from .answers import notes, render, scope
 from .config import Failure
 from .database import database_error, execute, ready
 from .prompts import ANSWER, GENERATE
+from .provider import diagnostic
 from .query import Plan, Presentation, Query, parse_plan
 
 
@@ -80,68 +83,87 @@ def guard(question, context=None):
         )
 
 
-LABELS = {
-    "orders": "distinct purchase orders",
-    "rows": "line items",
-    "lines": "line items",
-    "mean_lines": "mean lines per order",
-    "net": "net recorded USD",
-    "average": "mean order USD",
-    "median": "median order USD",
-    "contract": "contract USD",
-    "growth_pct": "growth %",
-    "contract_pct": "contract share %",
-}
-
-
-def render(q, rows, presentation):
-    if presentation.focus and presentation.focus not in rows[0]:
-        raise Failure(
-            "invalid_answer", "Answer references an unavailable measure.", 502
-        )
-
-    def describe(row):
-        parts = []
-        for k, v in sorted(row.items(), key=lambda pair: pair[0] != presentation.focus):
-            if k == q.by:
-                continue
-            if k == "departments":
-                parts.extend(f"{d['_id']} recorded USD {d['value']}" for d in v)
-                continue
-            label = LABELS.get(k, k)
-            if k == "net" and q.metric == "adjustments":
-                label = "negative adjustments USD"
-            if k == "net" and any(
-                f.field == "total_price"
-                and f.op == "gt"
-                and f.values[0] in ("0", "0.0", "0.00")
-                for f in q.filters
+def resolve(question, context):
+    """Only shortcut unambiguous period changes. Keep all non-time filters."""
+    context = context or {}
+    pending = context.get("pending_clarification")
+    basis = re.fullmatch(
+        r"(calendar|calender|fiscal|fy)(?: year)?[.!?]?", question, re.IGNORECASE
+    )
+    if pending and basis:
+        original = pending["original_question"]
+        years = re.findall(r"\b20\d\d\b", original)
+        if len(years) == 1:
+            year = years[0]
+            fiscal = basis[1].lower().startswith("f")
+            field, value = (
+                ("fiscal_year", f"{year}-{int(year) + 1}")
+                if fiscal
+                else ("creation_year", year)
+            )
+            if re.fullmatch(
+                r"how many (?:purchase )?orders (?:were )?(?:created )?in (?:the year )?\d{4}[?.]?",
+                original,
+                re.IGNORECASE,
             ):
-                label = "gross positive USD"
-            if k in ("orders", "lines", "rows"):
-                parts.append(f"{v:,} {label}")
-            elif k.endswith("_pct") and v is not None:
-                parts.append(f"{label[:-2]} {v}%")
-            else:
-                parts.append(f"{label} {v if v is not None else 'unavailable'}")
-        group = row.get(q.by)
-        if isinstance(group, list):
-            group = " / ".join(map(str, group))
-        return (f"{group} — " if group is not None else "") + ", ".join(parts)
-
-    separator = {"statement": ". ", "list": "\n", "comparison": " | "}[
-        presentation.style
+                return Query(
+                    metric="orders",
+                    filters=[{"field": field, "op": "eq", "values": [value]}],
+                ), None
+            return None, original.replace(
+                year, ("fiscal year " if fiscal else "calendar year ") + value
+            )
+    change = re.fullmatch(
+        r"(?:wh?at abou?t|how about|same for|and) (20\d\d)[?.!]?",
+        question,
+        re.IGNORECASE,
+    )
+    if not change or pending or not context.get("last_query"):
+        return None, None
+    q = Query.model_validate(context["last_query"])
+    time = [
+        f
+        for f in q.filters
+        if f.field.startswith(("creation_", "fiscal_", "calendar_"))
     ]
-    text = separator.join(describe(r) for r in rows)
-    caveats = {
-        "identity": "Damaged order numbers can combine unrelated purchases.",
-        "spending": "Recorded amounts may include restated contract ceilings.",
-        "coverage": "The extract covers July 2012 through June 2015.",
-        "frequency": "Line counts measure frequency, not units purchased.",
-    }
-    if presentation.caveat:
-        text += ". " + caveats[presentation.caveat]
-    return text
+    year = change[1]
+    if (
+        len(time) == 1
+        and time[0].op == "eq"
+        and time[0].field
+        in ("creation_year_month", "calendar_quarter", "fiscal_year", "fiscal_quarter")
+    ):
+        f = time[0]
+        f.values = [
+            year + "-" + str(int(year) + 1) + f.values[0][9:]
+            if f.field.startswith("fiscal")
+            else year + f.values[0][4:]
+        ]
+    elif (
+        len(time) == 2
+        and all(f.op == "eq" for f in time)
+        and {f.field for f in time} == {"creation_month", "creation_year"}
+    ):
+        next(f for f in time if f.field == "creation_year").values = [year]
+    elif (
+        len(time) == 2
+        and all(f.field == "creation_date" for f in time)
+        and {f.op for f in time} == {"gte", "lt"}
+    ):
+        a, b = sorted(f.values[0] for f in time)
+        if (
+            a[8:] != "01"
+            or b[8:] != "01"
+            or (int(b[:4]) - int(a[:4])) * 12 + int(b[5:7]) - int(a[5:7]) != 1
+        ):
+            return None, None
+        for f in time:
+            f.values = [
+                str(int(year) + int(f.op == "lt" and b[:4] != a[:4])) + f.values[0][4:]
+            ]
+    else:
+        return None, None
+    return Query.model_validate(q.model_dump()), None
 
 
 def run(question, model, provider, db, context=None):
@@ -152,6 +174,11 @@ def run(question, model, provider, db, context=None):
         provider.ledger.question()
     started = perf_counter()
     usage = []
+    trace = diagnostic.get()
+    if trace is None:
+        trace = {}
+    local = None
+    resolved = None
 
     def ask(prompt, payload, schema):
         raw, tokens = provider.generate(model, prompt, payload, schema)
@@ -161,14 +188,32 @@ def run(question, model, provider, db, context=None):
         return raw
 
     def interpret(s):
+        nonlocal local, resolved
+        trace["stage"] = "interpret"
         result = guard(question, context)
         if result:
             return {"status": result[0], "answer": result[1]}
         ready(db)
+        local, resolved = resolve(question, context)
+        if local:
+            return {"status": "execute", "query": local}
+        if re.fullmatch(
+            r"how many (?:purchase )?orders (?:were )?(?:created )?in (?:the year )?(20\d\d)[?.]?",
+            question,
+            re.IGNORECASE,
+        ):
+            year = int(re.search(r"20\d\d", question)[0])
+            return {
+                "status": "clarify",
+                "answer": f"Do you mean calendar year {year} or fiscal year {year}-{year + 1}?",
+            }
         return {"status": "generate"}
 
     def generate(s):
+        trace["stage"] = "planning"
         payload = {"question": question}
+        if resolved:
+            payload["resolved_question"] = resolved
         if context:
             payload["context"] = context
         if s["retries"]:
@@ -178,15 +223,51 @@ def run(question, model, provider, db, context=None):
         return {"raw": ask(GENERATE, payload, Plan)}
 
     def validate(s):
+        trace["stage"] = "validation"
         try:
             plan = parse_plan(s["raw"])
-        except (ValueError, RecursionError):
+        except (ValueError, RecursionError) as exc:
+            category = (
+                "invalid_json"
+                if isinstance(exc, json.JSONDecodeError)
+                else "unsafe_structure"
+            )
+            if isinstance(exc, ValidationError):
+                path = exc.errors(include_input=False, include_context=False)[0]["loc"]
+                category = next(
+                    (
+                        x
+                        for x in reversed(path)
+                        if x
+                        in (
+                            "field",
+                            "metric",
+                            "op",
+                            "values",
+                            "by",
+                            "limit",
+                            "sort",
+                            "outcome",
+                        )
+                    ),
+                    "invalid_plan",
+                )
+            trace["validation"] = category
             if s["retries"] >= 1:
                 raise Failure(
                     "invalid_query",
                     "Rejected query structure, field, value or limit after one correction.",
                 )
             return {"status": "generate", "retries": 1}
+        if (
+            resolved
+            and plan.outcome == "clarify"
+            and re.search("calendar|fiscal", plan.clarification or "", re.IGNORECASE)
+        ):
+            trace["validation"] = "repeated_period"
+            raise Failure(
+                "invalid_query", "The model could not apply the selected period."
+            )
         if plan.outcome == "clarify":
             return {
                 "status": "clarify",
@@ -204,24 +285,23 @@ def run(question, model, provider, db, context=None):
         return {"status": "execute", "query": plan.query}
 
     def retrieve(s):
+        trace["stage"] = "database"
         start = perf_counter()
         rows = execute(db, s["query"])
         return {"rows": rows, "db_ms": round((perf_counter() - start) * 1000, 2)}
 
     def interpret_results(s):
+        trace["stage"] = "answer"
         if not s["rows"]:
-            return {"status": "empty", "answer": "No matching records were found."}
-        notes = [
-            "Creation dates cover July 2012 through June 2015. Fiscal years start in July.",
-            "Orders use department and PO number. Corrupt IDs can collide. Recorded totals include signed lines unless filtered and may include restated ceilings. They are not disbursements.",
-        ]
-        if s["query"].by in ("supplier", "supplier.code", "supplier.name_normalized"):
-            notes.append("Placeholder and missing suppliers excluded.")
-        return {"status": "answer", "notes": notes}
+            return {
+                "status": "empty",
+                "answer": "No matching records were found" + scope(s["query"]) + ".",
+            }
+        return {"status": "answer", "notes": notes(s["query"])}
 
     def formulate(s):
         # Live answers use the same trusted renderer without transmitting database rows.
-        if not provider.mock:
+        if not provider.mock or local:
             q = s["query"]
             caveat = {"lines": "frequency", "orders": "identity"}.get(
                 q.metric, "spending"
@@ -256,7 +336,8 @@ def run(question, model, provider, db, context=None):
         graph.add_node(node.__name__, node)
     graph.add_edge(START, "interpret")
     graph.add_conditional_edges(
-        "interpret", lambda s: "generate" if s["status"] == "generate" else END
+        "interpret",
+        lambda s: {"execute": "retrieve", "generate": "generate"}.get(s["status"], END),
     )
     graph.add_edge("generate", "validate")
     graph.add_conditional_edges(

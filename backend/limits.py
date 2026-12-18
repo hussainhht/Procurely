@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from .config import MODELS, ROOT, Failure
 
 CAPS = dict(zip(MODELS, (48, 6, 6), strict=True))
-OUTPUT = 768
+OUTPUT = dict(zip(MODELS, (768, 2048, 2048), strict=True))
 PATH = ROOT / ".local/live_budget_phase5.json"
 LIMITS = {
     "models": CAPS,
@@ -76,7 +76,7 @@ class Ledger:
         # Reserve one token per UTF-8 byte plus framing and output, including the schema.
         reserve = (
             sum(len(s.encode()) for s in (prompt, contents, json.dumps(schema)))
-            + OUTPUT
+            + OUTPUT[model]
             + 1024
         )
         with self.locked() as state:

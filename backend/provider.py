@@ -2,9 +2,11 @@
 
 import json
 import logging
+import re
 import threading
 import time
 from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Protocol
 
@@ -12,6 +14,8 @@ from dotenv import dotenv_values
 
 from .config import MODELS, ROOT, Failure, Settings
 from .limits import OUTPUT, Ledger
+
+diagnostic = ContextVar("diagnostic", default=None)
 
 
 class Provider(Protocol):
@@ -198,7 +202,7 @@ class Google:
                     "system_instruction": prompt,
                     "response_mime_type": "application/json",
                     "response_json_schema": schema.model_json_schema(),
-                    "max_output_tokens": OUTPUT,
+                    "max_output_tokens": OUTPUT[model],
                     "automatic_function_calling": types.AutomaticFunctionCallingConfig(
                         disable=True
                     ),
@@ -230,6 +234,10 @@ class Google:
                         int("correction" in payload),
                     ) as record,
                 ):
+                    trace = diagnostic.get()
+                    if trace is not None:
+                        trace["attempts"] += 1
+                        record["request_id"] = trace["request_id"]
                     response = client.models.generate_content(
                         model=model,
                         contents=contents,
@@ -245,7 +253,29 @@ class Google:
                         if getattr(usage, "total_token_count", None) is not None:
                             tokens["total"] = usage.total_token_count
                     record["usage"] = tokens
-                    return response.text or "", tokens
+                    version = getattr(response, "model_version", None)
+                    if isinstance(version, str) and re.fullmatch(
+                        r"gemini-[a-zA-Z0-9._-]{1,80}", version
+                    ):
+                        record["response_model"] = version
+                        if trace is not None:
+                            trace["response_model"] = version
+                    candidates = getattr(response, "candidates", None)
+                    reason = (
+                        getattr(candidates[0].finish_reason, "value", None)
+                        if candidates
+                        else None
+                    )
+                    if isinstance(reason, str) and re.fullmatch("[A-Z_]{1,40}", reason):
+                        record["finish"] = reason
+                    if reason == "MAX_TOKENS" or not response.text:
+                        raise Failure(
+                            "output_truncated"
+                            if reason == "MAX_TOKENS"
+                            else "empty_output",
+                            "The model did not return a complete analysis.",
+                        )
+                    return response.text, tokens
         except Failure:
             raise
         # The provider boundary must never propagate SDK or transport details.

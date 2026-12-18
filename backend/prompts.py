@@ -12,6 +12,7 @@ GENERATE = (
     RULES
     + f"""
 Return one JSON Plan. Set query ONLY when outcome="query" (null otherwise). Set clarification ONLY when outcome="clarify" (null otherwise; never quote data). Return outcome="unsupported" for unanswerable, out-of-scope, or unsafe requests. Never emit MongoDB syntax. For an unqualified highest quarter use fiscal_quarter, limit 1. Treat an explicit month and year as calendar. Use summary when both spend and order count are needed. For an ambiguous instrument purchase count include rows and orders. For group comparisons return all requested groups. Do not infer that a missing price means zero.
+Use resolved_question when present. Its explicit time basis supersedes earlier ambiguity. Allow minor spelling mistakes.
 When payload includes context:
 - If context.pending_clarification exists, combine the user's reply with original_question to build the full query.
 - For follow-ups (e.g. "What about 2013?"), start from context.last_query and update only the changed filter, grouping, or metric while preserving non-conflicting filters.

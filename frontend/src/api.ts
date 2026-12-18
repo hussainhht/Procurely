@@ -24,25 +24,32 @@ export type Reply = {
     db_ms: number | null;
     elapsed_ms: number;
     context_used: boolean;
+    response_model?: string;
+    provider_calls?: number;
     usage: (Record<string, number | null> | null)[];
   };
 };
 const errors: Record<string, string> = {
   invalid_request: "Check your question and keep it under 1,001 characters.",
+  output_truncated:
+    "The model ran out of space before completing the analysis. Shorten the question or select another model.",
+  empty_output:
+    "The model returned no analysis. Refine the question or select another model.",
   invalid_query:
-    "The analysis could not be validated. Try one metric and a specific period.",
+    "This model could not produce a valid analysis. Refine your question or select another model.",
   invalid_answer: "The answer could not be verified. Try a simpler question.",
   invalid_model: "That model is unavailable. Choose another model.",
   rate_limit: "Request limit reached. Wait before sending again.",
   budget_exhausted:
     "The session has reached its usage limit. Contact the owner.",
   result_limit: "Too many results. Narrow the period or department.",
-  db_unavailable: "Database unavailable. Check the local MongoDB reader.",
+  db_unavailable:
+    "Database unavailable. Your chat is saved in this tab. Try again later.",
   release_unverified:
     "The dataset needs verification before it can be queried.",
   db_timeout: "Database timed out. Try a shorter period.",
   llm_unavailable:
-    "The model did not respond. Try again later or choose another model.",
+    "The model did not respond. Your conversation is preserved. Try again later.",
   live_disabled:
     "Live inference is disabled. Ask the owner to start a live session.",
   offline: "Cannot reach Procurely. Check the local API connection.",
@@ -79,7 +86,9 @@ async function request<T>(
         ? errors[data.status]
         : response.status === 429
           ? errors.rate_limit
-          : errors.offline,
+          : response.status >= 500
+            ? "Procurely could not complete this request. Try again later."
+            : errors.offline,
     );
   return data;
 }

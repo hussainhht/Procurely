@@ -28,8 +28,9 @@ import "@fontsource-variable/newsreader/index.css";
 import "./style.css";
 import questions from "../questions.json";
 import { Mark, Capitol } from "./Brand";
-import { Evidence, Results, format } from "./Results";
-import { Panel, Dataset, Evaluation } from "./Panel";
+import { Evidence, Results } from "./Results";
+import { Panel, Dataset } from "./Panel";
+import { Evaluation } from "./Evaluation";
 import { useWorkspace } from "./useWorkspace";
 import { modelName, type Reply } from "./api";
 
@@ -41,24 +42,6 @@ const titles = {
   empty: "No results",
   clarify: "Clarification needed",
 };
-function Answer({ text }: { text: string }) {
-  const lines = text
-    .replace(/USD (-?\d+(?:\.\d+)?)/g, (_, amount) => format("net", amount))
-    .split("\n");
-  return (
-    <div className="answer">
-      {lines.length === 1 ? (
-        lines[0]
-      ) : (
-        <ul>
-          {lines.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 function App() {
   const w = useWorkspace();
   const { chat, busy, registry, model, problem, checking } = w;
@@ -143,7 +126,7 @@ function App() {
               title={c.turns[0].question}
               disabled={!!busy}
               key={c.id}
-              aria-current={c.id === chat.id}
+              aria-current={c.id === chat.id ? "page" : undefined}
               onClick={() => {
                 w.switchTo(c);
                 open("");
@@ -199,9 +182,11 @@ function App() {
         value={busy === "send" ? "" : chat.draft}
         aria-label="Question"
         placeholder={
-          active
-            ? "Ask a follow-up question…"
-            : "Ask about spending, suppliers, or purchase orders…"
+          busy === "send"
+            ? "Waiting for the response..."
+            : active
+              ? "Ask a follow-up question…"
+              : "Ask about spending, suppliers, or purchase orders…"
         }
         onChange={(e) => w.draft(e.target.value)}
         onKeyDown={(e) => {
@@ -337,54 +322,129 @@ function App() {
           <>
             <div className="scroll">
               <div className="thread" key={chat.id}>
-                {chat.turns.map(({ question, reply: r }, i) => (
-                  <section
-                    key={i}
-                    ref={i === chat.turns.length - 1 ? latest : null}
-                  >
-                    <p className="question">{question}</p>
-                    <div className="author">
-                      <Mark />
-                      {titles[r.status]}
-                    </div>
-                    {i > 0 &&
-                      !r.metadata.context_used &&
-                      chat.turns[i - 1].reply.status !== "unsupported" && (
+                {chat.turns.map(({ question, reply: r, failure }, i) =>
+                  failure ? (
+                    <section
+                      key={i}
+                      ref={i === chat.turns.length - 1 ? latest : null}
+                    >
+                      <p className="question">{question}</p>
+                      <div className="author">
+                        <Mark />
+                        Request failed
+                      </div>
+                      <div className="failure">
+                        <small>{modelName(failure.model)}</small>
+                        <p
+                          role={
+                            i === chat.turns.length - 1 ? "alert" : undefined
+                          }
+                        >
+                          {failure.message}
+                        </p>
+                        <button
+                          disabled={!!busy}
+                          onClick={() => fill(question)}
+                        >
+                          Edit question
+                        </button>
+                        {i === chat.turns.length - 1 && (
+                          <button
+                            disabled={
+                              !!busy ||
+                              !!chat.draft ||
+                              !!problem ||
+                              checking ||
+                              unavailable
+                            }
+                            onClick={() => void w.perform("send", question)}
+                          >
+                            Retry
+                          </button>
+                        )}
+                      </div>
+                    </section>
+                  ) : (
+                    <section
+                      key={i}
+                      ref={i === chat.turns.length - 1 ? latest : null}
+                    >
+                      <p className="question">{question}</p>
+                      <div className="author">
+                        <Mark />
+                        {titles[r.status]}
+                      </div>
+                      {i > 0 &&
+                        !r.metadata.context_used &&
+                        chat.turns
+                          .slice(0, i)
+                          .some(
+                            (t) => t.reply && t.reply.status !== "unsupported",
+                          ) && (
+                          <p>
+                            Earlier context was not used. Restate any filters
+                            you need.
+                          </p>
+                        )}
+                      <div className="answer">{r.answer}</div>
+                      {r.notes.some(
+                        (n) =>
+                          !chat.turns
+                            .slice(0, i)
+                            .some((t) => t.reply?.notes.includes(n)),
+                      ) && (
+                        <details className="quality">
+                          <summary>Data quality</summary>
+                          {r.notes
+                            .filter(
+                              (n) =>
+                                !chat.turns
+                                  .slice(0, i)
+                                  .some((t) => t.reply?.notes.includes(n)),
+                            )
+                            .map((n) => (
+                              <p key={n}>{n}</p>
+                            ))}
+                        </details>
+                      )}
+                      {r.status === "empty" && (
+                        <p>Try a broader period or fewer filters.</p>
+                      )}
+                      {r.status === "unsupported" && r.mock && (
                         <p>
-                          Earlier context was not used. Restate any filters you
-                          need.
+                          In this demo, use a suggested question or see Help &
+                          shortcuts.
                         </p>
                       )}
-                    <Answer text={r.answer} />
-                    {r.status === "empty" && (
-                      <p>Try a broader period or fewer filters.</p>
-                    )}
-                    {r.status === "unsupported" && r.mock && (
-                      <p>
-                        In this demo, use a suggested question or see Help &
-                        shortcuts.
-                      </p>
-                    )}
-                    {r.status === "clarify" &&
-                      i === chat.turns.length - 1 &&
-                      /calendar year/i.test(r.answer) && (
-                        <button onClick={() => fill("Calendar year.")}>
-                          Calendar year
-                        </button>
-                      )}
-                    <Results reply={r} />
-                    <button
-                      className="evidence"
-                      onClick={() => {
-                        inspect(r);
-                        open("Evidence");
-                      }}
-                    >
-                      <FileSearch />
-                      View evidence
-                    </button>
-                  </section>
-                ))}
+                      {r.status === "clarify" &&
+                        i === chat.turns.length - 1 &&
+                        /calendar year/i.test(r.answer) && (
+                          <div className="choices">
+                            {["Calendar year", "Fiscal year"].map((choice) => (
+                              <button
+                                key={choice}
+                                disabled={!!busy}
+                                onClick={() => fill(choice + ".")}
+                              >
+                                {choice}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      <Results reply={r} />
+                      <button
+                        className="evidence"
+                        onClick={() => {
+                          inspect(r);
+                          open("Evidence");
+                        }}
+                      >
+                        <FileSearch />
+                        {r.query ? "View evidence" : "Response details"}
+                      </button>
+                    </section>
+                  ),
+                )}
                 {busy === "send" && (
                   <>
                     <p className="question">{chat.draft}</p>
@@ -404,7 +464,7 @@ function App() {
           </>
         )}
         <div className="sr" role="status">
-          {chat.turns.at(-1)?.reply.answer}
+          {chat.turns.at(-1)?.reply?.answer}
         </div>
       </main>
       {panel && (

@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "lint": "eslint src tests phase5",
-    "test": "playwright test",
+    "test": "npm run build && playwright test",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -2,6 +2,7 @@
   box-sizing: border-box;
 }
 :root {
+  color-scheme: light;
   font:
     14px "Inter Variable",
     sans-serif;
@@ -503,6 +504,40 @@ dialog {
   width: 470px;
   overflow-wrap: anywhere;
 }
+dialog[aria-label="Evaluation"] {
+  width: 610px;
+}
+.evaluation {
+  font-variant-numeric: tabular-nums;
+}
+.evaluation details {
+  border-top: 1px solid var(--border);
+  padding-block: 4px;
+}
+.evaluation summary {
+  color: var(--ink);
+  font-weight: 550;
+}
+.evaluation h3 {
+  font-size: 17px;
+}
+.evaluation .table {
+  max-height: none;
+}
+.evaluation td,
+.evaluation th {
+  white-space: normal;
+  padding: 10px 6px;
+}
+.evaluation .pass {
+  color: var(--success);
+}
+.evaluation .halt {
+  color: var(--warning);
+}
+.evaluation th {
+  position: static;
+}
 dialog::backdrop {
   background: light-dark(#0a17294d, #030915a6);
 }
@@ -693,5 +728,70 @@ pre {
   .dock textarea {
     min-height: 36px;
     max-height: 65px;
+  }
+}
+
+.failure {
+  border-left: 3px solid var(--error);
+  padding: 4px 14px;
+  margin-bottom: 30px;
+}
+.failure small,
+.quality {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.failure p,
+.failure [role="alert"] {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+  padding: 6px 0;
+  line-height: 1.5;
+}
+.failure button,
+.choices button {
+  border: 1px solid var(--border);
+  margin: 6px 8px 0 0;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+.track {
+  position: relative;
+}
+.zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--muted);
+  transform: translateX(-1px);
+}
+.tip {
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.failure button,
+.choices button {
+  display: inline-flex;
+}
+.quality p {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+.model:has(select:disabled) {
+  opacity: 0.7;
+}
+.model select:disabled {
+  cursor: wait;
+}
+@media (max-width: 600px) {
+  .dock textarea {
+    min-height: 36px;
+  }
+  .mode {
+    white-space: nowrap;
+    margin: 0 3px;
   }
 }

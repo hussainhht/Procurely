@@ -11,7 +11,7 @@ async function shot(page: Page, name: string) {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.screenshot({ path: "../.local/phase4/" + name + ".png" });
+  await page.screenshot({ path: "../.local/phase51/" + name + ".png" });
 }
 async function audit(page: Page) {
   const report = await new AxeBuilder({ page })
@@ -63,6 +63,43 @@ for (const mobile of [false, true])
       await audit(page);
     });
   }
+test("saved evaluation, theme tokens and passive model selection", async ({
+  page,
+}) => {
+  let submissions = 0;
+  await page.route("**/api/chat", (r) => {
+    submissions++;
+    return r.abort();
+  });
+  await page.goto("/");
+  await page.reload();
+  await page.getByLabel("Model", { exact: true }).selectOption("gemini-helium");
+  for (const scheme of ["light", "dark"]) {
+    await button(page, scheme + " theme").click();
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      scheme === "light" ? "rgb(255, 255, 255)" : "rgb(22, 31, 44)",
+    );
+    if (scheme === "dark")
+      await page.setViewportSize({ width: 390, height: 844 });
+    if (scheme === "dark") await button(page, "Toggle navigation").click();
+    await button(page, "Evaluation").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Provider unavailable");
+    await expect(dialog).toContainText("1,256");
+    await expect(dialog).toContainText("benchmarks not attempted");
+    await expect(dialog).toContainText("20 of 20");
+    await shot(page, "evaluation-" + scheme);
+    await audit(page);
+    await dialog.locator("summary").first().click();
+    await expect(dialog).toContainText("28,804,820,727.65");
+    expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(
+      true,
+    );
+    await page.keyboard.press("Escape");
+  }
+  expect(submissions).toBe(0);
+});
 test("navigation, theme and keyboard", async ({ page }) => {
   await page.goto("/");
   await audit(page);
@@ -159,14 +196,16 @@ test("pending, duplicate prevention, recoverable errors and offline", async ({
     live_disabled: "inference is disabled",
   })) {
     status = code;
-    await input(page).press("Enter");
+    await button(page, "Retry").click();
     await expect(page.getByRole("alert")).toContainText(txt);
     await expect(page.getByRole("alert")).not.toContainText("private detail");
   }
   await page.route("**/api/chat", (r) => r.abort());
-  await input(page).press("Enter");
+  await button(page, "Retry").click();
   await expect(page.getByRole("alert")).toContainText("Cannot reach");
+  await button(page, "Edit question").last().click();
   await expect(input(page)).toHaveValue("Orders?");
+  expect(count).toBe(6);
 });
 test("disabled inference and unavailable registry entry", async ({ page }) => {
   await page.route("**/api/models", (r) =>
@@ -212,6 +251,13 @@ test("empty and token evidence", async ({ page }) => {
         conversation_id: "a",
         mock: true,
         status: "empty",
+        query: {
+          metric: "orders",
+          by: "all",
+          sort: "highest",
+          filters: [],
+          limit: 10,
+        },
         answer: "No matching records were found.",
         data: [],
         notes: [],
@@ -229,4 +275,56 @@ test("empty and token evidence", async ({ page }) => {
   await expect(page.locator(".answer")).toContainText("No matching");
   await button(page, "View evidence").click();
   await expect(page.getByRole("dialog")).toContainText("total 15");
+});
+
+test("scoped answers, one note, failed follow-up and manual recovery", async ({
+  page,
+}) => {
+  await page.goto("/");
+  async function ask(q: string) {
+    await input(page).fill(q);
+    await input(page).press("Enter");
+  }
+  await ask("How many purchase orders were created in June 2014?");
+  await expect(page.locator(".answer")).toContainText(
+    "10,222 distinct purchase orders in June 2014",
+  );
+  await page.locator(".quality summary").click();
+  await shot(page, "single");
+  await page.route(
+    "**/api/chat",
+    (r) => r.fulfill({ status: 422, json: { status: "invalid_query" } }),
+    { times: 1 },
+  );
+  await ask("What about 2015?");
+  await expect(page.getByRole("alert")).toContainText("valid analysis");
+  await expect(page.locator(".question").last()).toHaveText("What about 2015?");
+  await audit(page);
+  await shot(page, "failed");
+  await page
+    .getByLabel("Model", { exact: true })
+    .selectOption("gemini-4-hydrogen");
+  await button(page, "Retry").click();
+  await expect(page.locator(".answer").last()).toContainText(
+    "9,064 distinct purchase orders in June 2015",
+  );
+  await expect(page.locator(".quality")).toHaveCount(1);
+  await shot(page, "followup");
+  await button(page, "New chat").click();
+  await ask("How many purchase orders were created in 2013?");
+  await expect(button(page, "Fiscal year")).toBeVisible();
+  await shot(page, "clarification");
+  await button(page, "Fiscal year").click();
+  await input(page).press("Enter");
+  await expect(page.locator(".answer").last()).toContainText("68,749");
+  await button(page, "New chat").click();
+  await button(page, "dark theme").click();
+  await page.locator(".suggest button").last().click();
+  await input(page).press("Enter");
+  await expect(page.locator(".bar")).toHaveCount(5);
+  await expect(page.locator(".answer")).not.toContainText("Social Services");
+  await shot(page, "ranking");
+  await audit(page);
+  await button(page, "View table").click();
+  await shot(page, "table");
 });

@@ -2,7 +2,14 @@ import { useEffect, useState, useRef } from "react";
 import { api, type Reply, type Registry } from "./api";
 type Chat = {
   id?: string;
-  turns: { question: string; reply: Reply }[];
+  turns: (
+    | { question: string; reply: Reply; failure?: never }
+    | {
+        question: string;
+        reply?: never;
+        failure: { message: string; model: string };
+      }
+  )[];
   draft: string;
 };
 const blank: Chat = { turns: [], draft: "" };
@@ -48,9 +55,9 @@ export function useWorkspace() {
     report("");
     set(c);
   }
-  async function perform(action: "send" | "new" | "clear") {
+  async function perform(action: "send" | "new" | "clear", retry?: string) {
     if (gate.current) return;
-    const question = chat.draft.trim();
+    const question = retry ?? chat.draft.trim();
     if (
       action === "send" &&
       (!question ||
@@ -60,6 +67,7 @@ export function useWorkspace() {
     )
       return;
     gate.current = true;
+    if (retry) set({ ...chat, draft: retry });
     lock(action);
     report("");
     try {
@@ -90,7 +98,19 @@ export function useWorkspace() {
         save((list) => [updated, ...list.filter((c) => c.id !== updated.id)]);
       }
     } catch (e) {
-      report((e as Error).message);
+      if (action !== "send") report((e as Error).message);
+      else {
+        const updated: Chat = {
+          id: chat.id ?? crypto.randomUUID(),
+          draft: "",
+          turns: [
+            ...chat.turns,
+            { question, failure: { message: (e as Error).message, model } },
+          ],
+        };
+        set(updated);
+        save((list) => [updated, ...list.filter((c) => c.id !== updated.id)]);
+      }
     } finally {
       gate.current = false;
       lock("");

@@ -105,6 +105,19 @@ GROUP_LITERAL = Literal[
 def convert(field, v):
     if not v.strip() or len(v) > 160 or "$" in v or "\0" in v:
         raise ValueError("literal")
+    if field == "creation_year_month" and not re.fullmatch(
+        r"[0-9]{4}-(?:0[1-9]|1[0-2])", v
+    ):
+        raise ValueError("month")
+    if field in ("fiscal_year", "fiscal_quarter"):
+        suffix = r" Q[1-4]" if field == "fiscal_quarter" else ""
+        if (
+            not re.fullmatch(r"[0-9]{4}-[0-9]{4}" + suffix, v)
+            or int(v[5:9]) != int(v[:4]) + 1
+        ):
+            raise ValueError("fiscal period")
+    if field == "calendar_quarter" and not re.fullmatch(r"[0-9]{4}-Q[1-4]", v):
+        raise ValueError("calendar period")
     if field in BOOL:
         if v not in ("true", "false"):
             raise ValueError("boolean")
@@ -112,6 +125,13 @@ def convert(field, v):
     if field in NUM:
         if not re.fullmatch("[0-9]{1,4}", v):
             raise ValueError("integer")
+        if (
+            field == "creation_month"
+            and not 1 <= int(v) <= 12
+            or field == "fiscal_quarter_num"
+            and not 1 <= int(v) <= 4
+        ):
+            raise ValueError("period number")
         return int(v)
     if field == "creation_date":
         if not re.fullmatch(r"\d{4}-\d\d-\d\d", v):
@@ -135,6 +155,16 @@ class Filter(Strict):
         if self.field in TEXT + BOOL and self.op not in ("eq", "ne", "in"):
             raise ValueError("type")
         values = [convert(self.field, v) for v in self.values]
+        # The verified release derives creation_year_month from UTC creation_date.
+        # Bound the indexed date field instead of scanning for a month string.
+        if (
+            self.field == "creation_year_month"
+            and self.op == "eq"
+            and re.fullmatch(r"\d{4}-\d{2}", values[0])
+        ):
+            start = datetime.strptime(values[0], "%Y-%m")
+            end = datetime(start.year + int(start.month == 12), start.month % 12 + 1, 1)
+            return {"creation_date": {"$gte": start, "$lt": end}}
         return {self.field: {"$" + self.op: values if self.op == "in" else values[0]}}
 
 
@@ -211,6 +241,19 @@ def parse_plan(raw):
 
     tree = json.loads(raw)
     inspect(tree)
+    # Only normalize integer literals on integer fields, never booleans or expressions.
+    query = tree.get("query") if isinstance(tree, dict) else None
+    filters = query.get("filters") if isinstance(query, dict) else None
+    if isinstance(filters, list):
+        for item in filters:
+            if (
+                isinstance(item, dict)
+                and item.get("field") in NUM
+                and isinstance(item.get("values"), list)
+            ):
+                item["values"] = [
+                    str(v) if type(v) is int else v for v in item["values"]
+                ]
     return Plan.model_validate(tree)
 
 

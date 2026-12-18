@@ -161,7 +161,7 @@ class AgentTests(unittest.TestCase):
         db = database([{"_id": None, "net": Decimal128("999999999999.01")}])
         body = run("net?", MODELS[0], provider, db)
         self.assertEqual(body["data"], [{"net": "999999999999.01"}])
-        self.assertIn("999999999999.01", body["answer"])
+        self.assertIn("$999,999,999,999.01", body["answer"])
         self.assertEqual(body["metadata"]["retries"], 1)
         self.assertEqual(
             db.__getitem__.return_value.aggregate.call_args.kwargs["maxTimeMS"], 10000

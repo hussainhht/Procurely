@@ -2,6 +2,8 @@ import { lazy, Suspense, useState } from "react";
 import { modelName, type Reply, type Row } from "./api";
 const Trend = lazy(() => import("./Trend"));
 const labels: Record<string, string> = {
+  _id: "Department",
+  value: "Recorded amount",
   net: "Recorded amount",
   orders: "Distinct orders",
   lines: "Line items",
@@ -101,10 +103,7 @@ export function Results({ reply }: { reply: Reply }) {
     value: r[key] == null ? NaN : Number(r[key]),
     exact: format(key, r[key]),
   }));
-  const chart =
-    points.length <= 12 &&
-    by !== "all" &&
-    points.every((p) => Number.isFinite(p.value));
+
   // Do not connect missing periods with an implied trend.
   function period(raw: string) {
     const [year, part] = raw.match(/\d+/g)?.map(Number) ?? [];
@@ -121,11 +120,19 @@ export function Results({ reply }: { reply: Reply }) {
       "fiscal_quarter",
       "fiscal_year",
     ].includes(by) &&
-    query.sort === "key" &&
+    (query.sort === "key" ||
+      metric === "growth" ||
+      metric === "contract_share") &&
     points.length >= 3 &&
     ordered.every(
       (p, i) => i === 0 || period(p.raw) === period(ordered[i - 1].raw) + 1,
     );
+  const chart =
+    by !== "all" &&
+    (line
+      ? points.length <= 36 &&
+        points.filter((p) => Number.isFinite(p.value)).length >= 2
+      : points.length <= 12 && points.every((p) => Number.isFinite(p.value)));
   const min = Math.min(0, ...points.map((p) => p.value)),
     span = Math.max(0, ...points.map((p) => p.value)) - min || 1;
   return (
@@ -149,7 +156,13 @@ export function Results({ reply }: { reply: Reply }) {
         <Table rows={data} by={by} />
       ) : line ? (
         <Suspense fallback={<div style={{ height: 240 }}>Loading chart…</div>}>
-          <Trend points={ordered} />
+          <Trend
+            points={ordered.map((p) => ({
+              ...p,
+              value: Number.isFinite(p.value) ? p.value : null,
+            }))}
+            unit={key === "net" ? "$" : key.endsWith("_pct") ? "%" : ""}
+          />
         </Suspense>
       ) : (
         points.map((p, i) => (
@@ -159,6 +172,12 @@ export function Results({ reply }: { reply: Reply }) {
               <b>{p.exact}</b>
             </div>
             <div className="track">
+              {min < 0 && (
+                <span
+                  className="zero"
+                  style={{ left: (-100 * min) / span + "%" }}
+                />
+              )}
               <div
                 style={{
                   marginLeft: (100 * (Math.min(0, p.value) - min)) / span + "%",
@@ -179,7 +198,13 @@ export function Evidence({ reply: r }: { reply: Reply }) {
     <>
       <h3>Response</h3>
       <p>
-        {modelName(r.model)} {r.mock ? "· Scripted demo" : ""}
+        {m.provider_calls === 0
+          ? "Local analysis (no model request)"
+          : modelName(r.model)}
+        {m.response_model && (
+          <small> (reported version {m.response_model})</small>
+        )}{" "}
+        {r.mock ? "· Scripted demo" : ""}
       </p>
       <p>
         {m.context_used

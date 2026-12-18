@@ -60,7 +60,7 @@ Session memory lives in [memory.py](../../backend/memory.py) (`ConversationStore
 1. Interpret obvious unsupported or ambiguous requests locally (checking current input and any prior context for injection patterns). Check the reader role and the pinned manifest before generating a plan.
 2. Combine intent classification and query generation in one structured output (`Plan` with optional `clarification` when `outcome == "clarify"`). Parse JSON recursively, reject expression keys and enforce strict Pydantic types with constrained field/group allowlists. Allow one correction for invalid plans. The graph has a 12-step ceiling.
 3. Revalidate, compile with trusted Python builders, recheck the release and execute the read. Only purchase_order_lines is available for analytics. The separate imports lookup is fixed. The role must be exactly read on procurely. The manifest must be verified with the known fingerprint, schema version and 346,018 records.
-4. Calculate exact metrics in Python. Return empty without a second provider call if no rows match. Otherwise give the original question, structured intent and bounded evidence to the answer step. It chooses the leading measure, layout and optional caveat. Python inserts the labels and values. Free-form model claims cannot enter the answer. Two model calls are the intended usual path, with at most three after correction.
+4. Calculate exact metrics in Python. Live responses use a deterministic presentation and the trusted renderer. Database results remain local. A successful live question usually needs one planning call, with at most one additional call to correct an invalid structure. Scripted tests retain the presentation fixture path.
 5. Return evidence alongside the answer. Inspect filters for semantic fit. A safe, correctly executed plan can still misunderstand the question.
 
 ### Query language
@@ -83,7 +83,7 @@ MongoDB stages are built from fixed match, group, sort, limit and bounded facet 
 
 The [registry](../../backend/config.py) approves gemini-3.5-flash-lite by default, gemini-helium and gemini-4-hydrogen. Selection is manual. Service availability, model names and account access have not been verified remotely. LLM_MODELS can restrict the local list using comma-separated IDs including the configured default. Environment variables override .env.backend. Use only the backend settings from .env.example. The defaults are LLM_PROVIDER=google, LLM_MODEL=gemini-3.5-flash-lite and ENABLE_LIVE_LLM=false.
 
-Only **after owner authorization**, set ENABLE_LIVE_LLM to the exact value true in a dedicated process and restart the server. The SDK then reads the existing .env.apikey on demand. It accepts GEMINI_API_KEY, GOOGLE_API_KEY, API_KEY, a bare single-line token, or a single-line labeled `label = token` entry without modifying `.env.apikey`. For `gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL` is configured for low-latency structured output. `LiveBudget` enforces a persistent global attempt cap, single-model allowlist, concurrency limit of 1, and minimum inter-call interval (10 seconds) for controlled live evaluations. Do not pass credentials through chat or command arguments. Live operation sends the question, compact schema, compact conversation context, and bounded results to Google. Review data handling and quota first. One SDK attempt is configured per provider call. There is no provider routing, account discovery or paid fallback. Set the flag back to false and restart to disable.
+Only **after owner authorization**, set ENABLE_LIVE_LLM to the exact value true in a dedicated process and restart the server. The SDK then reads the existing .env.apikey on demand. It accepts GEMINI_API_KEY, GOOGLE_API_KEY, API_KEY, a bare single-line token, or a single-line labeled `label = token` entry without modifying `.env.apikey`. For `gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL` is configured for low-latency structured output. All Google calls use the [Phase 5 ledger](../phase5/README.md), including calls with an additional legacy budget. The 10-second Phase 3.1 runner is historical. Do not reuse its ledger. The SDK receives the question, compact context and schema, with one attempt per call and no fallback. Only enable inference in an owner-controlled process. Keep the default off.
 
 ## Tests and evaluation
 
@@ -95,18 +95,4 @@ Only **after owner authorization**, set ENABLE_LIVE_LLM to the exact value true 
 
 Mock evaluation always constructs scripted providers and uses MongoDB. It reads the original 20 questions and the saved Phase 2 expected results. Q17 and Q18 score clarification, and Q20 scores refusal. Four held-out cases check zero-dollar lines, LPA volume, an injection attempt and no results. No benchmarks are embedded in runtime prompts.
 
-Future owner-authorized controlled live evaluation (strictly capped at 12 total attempts, 10s pacing, `gemini-3.5-flash-lite` only):
-
-```powershell
-$env:ENABLE_LIVE_LLM = 'true'
-.venv\Scripts\python -m backend.live_eval --live --model gemini-3.5-flash-lite --max-attempts 12 --min-interval 10
-$env:ENABLE_LIVE_LLM = 'false'
-```
-
-Full 24-case future owner-authorized comparison (do not run without explicit owner authorization):
-
-```powershell
-.venv\Scripts\python -m backend.evaluate --live --model gemini-3.5-flash-lite
-```
-
-Repeat manually with another registry ID if authorized. Both the live flag and runtime switch are necessary. The runner stops on a live provider failure. Save JSON lines under .local for comparison. Inspect exact_plan, correct_data, behavior, security_ok, evidence_present, timings and reported token usage. Count completed provider calls separately from billable requests. Failed calls may lack usage. Review equivalent queries manually. Score answer_review for accurate facts, units and labels and semantic_review for intended filters, periods, definitions and appropriate clarification or refusal. Evidence substring checks alone cannot establish these qualities. See [verification](verification.md).
+See the [Phase 5 report](../phase5/README.md) for the current evaluation, limits and startup instructions. The [Phase 3 report](verification.md) describes earlier behavior.

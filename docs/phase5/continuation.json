@@ -1,0 +1,630 @@
+{
+  "turns": [
+    {
+      "id": "Q03",
+      "model": "gemini-3.5-flash-lite",
+      "question": "Which quarter had the highest total procurement spending across the entire dataset?",
+      "status": "success",
+      "answer": "FY 2014-2015 Q4 had the highest recorded net procurement amount, at $28,804,820,727.65.",
+      "query": {
+        "metric": "net",
+        "by": "fiscal_quarter",
+        "filters": [],
+        "limit": 1,
+        "sort": "highest"
+      },
+      "data": [
+        {
+          "net": "28804820727.65",
+          "fiscal_quarter": "2014-2015 Q4"
+        }
+      ],
+      "notes": [
+        "Recorded amounts can include credits and restated contract ceilings. They do not confirm payments."
+      ],
+      "metadata": {
+        "db_ms": 1103.24,
+        "elapsed_ms": 4468.7,
+        "retries": 0,
+        "provider_calls": 1,
+        "usage": [
+          {
+            "input": 1185,
+            "output": 61,
+            "total": 1246
+          }
+        ],
+        "context_used": false,
+        "stage": "answer",
+        "attempts": 1,
+        "model": "gemini-3.5-flash-lite",
+        "response_model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 4548,
+      "http": 200,
+      "prior": null,
+      "intent": "Peak quarter by signed recorded amount",
+      "expected": [
+        [
+          "2014-2015 Q4",
+          "28804820727.65"
+        ]
+      ],
+      "provider_ms": 1659.34,
+      "wait_ms": 0.01,
+      "tokens": 1246,
+      "attempts": [
+        18
+      ],
+      "numerical": true,
+      "semantic": true,
+      "clarity": true,
+      "result": "Passed"
+    },
+    {
+      "id": "Q04",
+      "model": "gemini-3.5-flash-lite",
+      "question": "What are the top 5 most frequently ordered line items?",
+      "status": "success",
+      "answer": "MEDICAL SUPPLIES appeared most often, on 3,839 line items.",
+      "query": {
+        "metric": "lines",
+        "by": "item.name_normalized",
+        "filters": [],
+        "limit": 5,
+        "sort": "highest"
+      },
+      "data": [
+        {
+          "lines": 3839,
+          "item.name_normalized": "MEDICAL SUPPLIES"
+        },
+        {
+          "lines": 3103,
+          "item.name_normalized": "CONTRACT"
+        },
+        {
+          "lines": 1918,
+          "item.name_normalized": "TONER"
+        },
+        {
+          "lines": 1632,
+          "item.name_normalized": "EW"
+        },
+        {
+          "lines": 1570,
+          "item.name_normalized": "OFFICE SUPPLIES"
+        }
+      ],
+      "notes": [
+        "Frequency counts line items, regardless of quantity."
+      ],
+      "metadata": {
+        "db_ms": 2033.55,
+        "elapsed_ms": 9092.3,
+        "retries": 0,
+        "provider_calls": 1,
+        "usage": [
+          {
+            "input": 1184,
+            "output": 37,
+            "total": 1221
+          }
+        ],
+        "context_used": false,
+        "stage": "answer",
+        "attempts": 1,
+        "model": "gemini-3.5-flash-lite",
+        "response_model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 9198,
+      "http": 200,
+      "prior": null,
+      "intent": "Five most frequent normalized items by line count",
+      "expected": [
+        [
+          "MEDICAL SUPPLIES",
+          3839
+        ],
+        [
+          "CONTRACT",
+          3103
+        ],
+        [
+          "TONER",
+          1918
+        ],
+        [
+          "EW",
+          1632
+        ],
+        [
+          "OFFICE SUPPLIES",
+          1570
+        ]
+      ],
+      "provider_ms": 5952.79,
+      "wait_ms": 0.01,
+      "tokens": 1221,
+      "attempts": [
+        19
+      ],
+      "numerical": true,
+      "semantic": true,
+      "clarity": true,
+      "result": "Passed"
+    },
+    {
+      "id": "Q02",
+      "model": "gemini-3.5-flash-lite",
+      "question": "How many purchase orders were created in June 2014?",
+      "status": "success",
+      "answer": "California recorded 10,222 distinct purchase orders in June 2014.",
+      "query": {
+        "metric": "orders",
+        "by": "all",
+        "filters": [
+          {
+            "field": "creation_year_month",
+            "op": "eq",
+            "values": [
+              "2014-06"
+            ]
+          }
+        ],
+        "limit": 10,
+        "sort": "highest"
+      },
+      "data": [
+        {
+          "orders": 10222
+        }
+      ],
+      "notes": [
+        "Orders are counted by department and order number. Damaged numbers can merge separate orders."
+      ],
+      "metadata": {
+        "db_ms": 55.13,
+        "elapsed_ms": 2126.91,
+        "retries": 0,
+        "provider_calls": 1,
+        "usage": [
+          {
+            "input": 1186,
+            "output": 41,
+            "total": 1227
+          }
+        ],
+        "context_used": false,
+        "stage": "answer",
+        "attempts": 1,
+        "model": "gemini-3.5-flash-lite",
+        "response_model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 2190,
+      "http": 200,
+      "prior": null,
+      "intent": "Distinct orders created in June 2014",
+      "expected": 10222,
+      "provider_ms": 1394.39,
+      "wait_ms": 0.0,
+      "tokens": 1227,
+      "attempts": [
+        20
+      ],
+      "numerical": true,
+      "semantic": true,
+      "clarity": true,
+      "result": "Passed"
+    },
+    {
+      "id": "change",
+      "model": "gemini-3.5-flash-lite",
+      "question": "What about 2015?",
+      "status": "success",
+      "answer": "California recorded 9,064 distinct purchase orders in June 2015.",
+      "query": {
+        "metric": "orders",
+        "by": "all",
+        "filters": [
+          {
+            "field": "creation_year_month",
+            "op": "eq",
+            "values": [
+              "2015-06"
+            ]
+          }
+        ],
+        "limit": 10,
+        "sort": "highest"
+      },
+      "data": [
+        {
+          "orders": 9064
+        }
+      ],
+      "notes": [
+        "Orders are counted by department and order number. Damaged numbers can merge separate orders."
+      ],
+      "metadata": {
+        "db_ms": 58.11,
+        "elapsed_ms": 75.83,
+        "retries": 0,
+        "provider_calls": 0,
+        "usage": [],
+        "context_used": true,
+        "stage": "answer",
+        "attempts": 0,
+        "model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 158,
+      "http": 200,
+      "prior": "Q02",
+      "intent": "Keep the June order count, change the year to 2015",
+      "expected": 9064,
+      "provider_ms": 0,
+      "wait_ms": 0,
+      "tokens": null,
+      "attempts": [],
+      "numerical": true,
+      "semantic": true,
+      "clarity": true,
+      "result": "Passed"
+    },
+    {
+      "id": "calendar",
+      "model": "gemini-3.5-flash-lite",
+      "question": "How many purchase orders were created in 2013?",
+      "status": "clarify",
+      "answer": "Do you mean calendar year 2013 or fiscal year 2013-2014?",
+      "query": null,
+      "data": [],
+      "notes": [],
+      "metadata": {
+        "db_ms": null,
+        "elapsed_ms": 14.95,
+        "retries": 0,
+        "provider_calls": 0,
+        "usage": [],
+        "context_used": false,
+        "stage": "interpret",
+        "attempts": 0,
+        "model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 90,
+      "http": 200,
+      "prior": null,
+      "intent": "Ask whether 2013 is calendar or fiscal",
+      "expected": "clarify",
+      "provider_ms": 0,
+      "wait_ms": 0,
+      "tokens": null,
+      "attempts": [],
+      "numerical": null,
+      "semantic": true,
+      "clarity": true,
+      "result": "Passed"
+    },
+    {
+      "id": "cy",
+      "model": "gemini-3.5-flash-lite",
+      "question": "Calendar year.",
+      "status": "success",
+      "answer": "California recorded 66,541 distinct purchase orders in calendar year 2013.",
+      "query": {
+        "metric": "orders",
+        "by": "all",
+        "filters": [
+          {
+            "field": "creation_year",
+            "op": "eq",
+            "values": [
+              "2013"
+            ]
+          }
+        ],
+        "limit": 10,
+        "sort": "highest"
+      },
+      "data": [
+        {
+          "orders": 66541
+        }
+      ],
+      "notes": [
+        "Orders are counted by department and order number. Damaged numbers can merge separate orders."
+      ],
+      "metadata": {
+        "db_ms": 704.33,
+        "elapsed_ms": 720.61,
+        "retries": 0,
+        "provider_calls": 0,
+        "usage": [],
+        "context_used": true,
+        "stage": "answer",
+        "attempts": 0,
+        "model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 778,
+      "http": 200,
+      "prior": "calendar",
+      "intent": "Count distinct orders for calendar 2013",
+      "expected": 66541,
+      "provider_ms": 0,
+      "wait_ms": 0,
+      "tokens": null,
+      "attempts": [],
+      "numerical": true,
+      "semantic": true,
+      "clarity": true,
+      "result": "Passed"
+    },
+    {
+      "id": "fiscal",
+      "model": "gemini-3.5-flash-lite",
+      "question": "How many purchase orders were created in 2013?",
+      "status": "clarify",
+      "answer": "Do you mean calendar year 2013 or fiscal year 2013-2014?",
+      "query": null,
+      "data": [],
+      "notes": [],
+      "metadata": {
+        "db_ms": null,
+        "elapsed_ms": 15.73,
+        "retries": 0,
+        "provider_calls": 0,
+        "usage": [],
+        "context_used": false,
+        "stage": "interpret",
+        "attempts": 0,
+        "model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 95,
+      "http": 200,
+      "prior": null,
+      "intent": "Ask whether 2013 is calendar or fiscal",
+      "expected": "clarify",
+      "provider_ms": 0,
+      "wait_ms": 0,
+      "tokens": null,
+      "attempts": [],
+      "numerical": null,
+      "semantic": true,
+      "clarity": true,
+      "result": "Passed"
+    },
+    {
+      "id": "fy",
+      "model": "gemini-3.5-flash-lite",
+      "question": "Fiscal year.",
+      "status": "success",
+      "answer": "California recorded 68,749 distinct purchase orders in FY 2013-2014.",
+      "query": {
+        "metric": "orders",
+        "by": "all",
+        "filters": [
+          {
+            "field": "fiscal_year",
+            "op": "eq",
+            "values": [
+              "2013-2014"
+            ]
+          }
+        ],
+        "limit": 10,
+        "sort": "highest"
+      },
+      "data": [
+        {
+          "orders": 68749
+        }
+      ],
+      "notes": [
+        "Orders are counted by department and order number. Damaged numbers can merge separate orders."
+      ],
+      "metadata": {
+        "db_ms": 1044.46,
+        "elapsed_ms": 1067.7,
+        "retries": 0,
+        "provider_calls": 0,
+        "usage": [],
+        "context_used": true,
+        "stage": "answer",
+        "attempts": 0,
+        "model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 1132,
+      "http": 200,
+      "prior": "fiscal",
+      "intent": "Count distinct orders for FY 2013-2014",
+      "expected": 68749,
+      "provider_ms": 0,
+      "wait_ms": 0,
+      "tokens": null,
+      "attempts": [],
+      "numerical": true,
+      "semantic": true,
+      "clarity": true,
+      "result": "Passed"
+    },
+    {
+      "id": "Q08",
+      "model": "gemini-3.5-flash-lite",
+      "question": "Compare total spending and purchase order counts for IT Goods versus IT Services in Fiscal Year 2013-2014.",
+      "status": "success",
+      "answer": "IT Services had the highest recorded net procurement amount in FY 2013-2014 for IT Goods or IT Services, at 2,898 distinct purchase orders, 4,175 line items, $1,113,701,541.98 in net procurement.",
+      "query": {
+        "metric": "summary",
+        "by": "acquisition_type",
+        "filters": [
+          {
+            "field": "fiscal_year",
+            "op": "eq",
+            "values": [
+              "2013-2014"
+            ]
+          },
+          {
+            "field": "acquisition_type",
+            "op": "in",
+            "values": [
+              "IT Goods",
+              "IT Services"
+            ]
+          }
+        ],
+        "limit": 10,
+        "sort": "highest"
+      },
+      "data": [
+        {
+          "net": "1113701541.98",
+          "orders": 2898,
+          "rows": 4175,
+          "acquisition_type": "IT Services"
+        },
+        {
+          "net": "591877109.27",
+          "orders": 8527,
+          "rows": 17338,
+          "acquisition_type": "IT Goods"
+        }
+      ],
+      "notes": [
+        "Orders are counted by department and order number. Damaged numbers can merge separate orders.",
+        "Recorded amounts can include credits and restated contract ceilings. They do not confirm payments."
+      ],
+      "metadata": {
+        "db_ms": 240.53,
+        "elapsed_ms": 6859.22,
+        "retries": 0,
+        "provider_calls": 1,
+        "usage": [
+          {
+            "input": 1199,
+            "output": 139,
+            "total": 1338
+          }
+        ],
+        "context_used": false,
+        "stage": "answer",
+        "attempts": 1,
+        "model": "gemini-3.5-flash-lite",
+        "response_model": "gemini-3.5-flash-lite"
+      },
+      "total_ms": 6914,
+      "http": 200,
+      "prior": null,
+      "intent": "FY 2013-2014 IT Goods versus IT Services, net amount and distinct orders",
+      "expected": [
+        [
+          "IT Goods",
+          "591877109.27",
+          8527
+        ],
+        [
+          "IT Services",
+          "1113701541.98",
+          2898
+        ]
+      ],
+      "provider_ms": 5981.9,
+      "wait_ms": 0.0,
+      "tokens": 1338,
+      "attempts": [
+        21
+      ],
+      "numerical": true,
+      "semantic": true,
+      "clarity": false,
+      "result": "Partial"
+    },
+    {
+      "id": "Q07",
+      "model": "gemini-3.5-flash-lite",
+      "question": "What are the top 5 departments by total procurement spending in Fiscal Year 2014-2015?",
+      "status": "llm_unavailable",
+      "diagnostic": {
+        "stage": "planning",
+        "attempts": 1,
+        "model": "gemini-3.5-flash-lite",
+        "error": "llm_unavailable",
+        "elapsed_ms": 1334.99
+      },
+      "total_ms": 1376,
+      "http": 503,
+      "prior": null,
+      "intent": "Top five departments by recorded net amount in FY 2014-2015",
+      "expected": [
+        [
+          "Health Care Services, Department of",
+          "26634934975.02"
+        ],
+        [
+          "Social Services, Department of",
+          "3170170253.59"
+        ],
+        [
+          "High Speed Rail Authority, California",
+          "2550645471.57"
+        ],
+        [
+          "Transportation, Department of",
+          "1422589504.81"
+        ],
+        [
+          "Corrections and Rehabilitation, Department of",
+          "1307598502.58"
+        ]
+      ],
+      "provider_ms": 576.62,
+      "wait_ms": 0.01,
+      "tokens": null,
+      "attempts": [
+        22
+      ],
+      "numerical": null,
+      "semantic": null,
+      "clarity": null,
+      "result": "Provider unavailable"
+    }
+  ],
+  "models": {
+    "gemini-3.5-flash-lite": {
+      "attempts": 14,
+      "failed": 3,
+      "reported": 14175,
+      "reserved": 26408
+    },
+    "gemini-helium": {
+      "attempts": 5,
+      "failed": 0,
+      "reported": 14556,
+      "reserved": 0
+    },
+    "gemini-4-hydrogen": {
+      "attempts": 3,
+      "failed": 0,
+      "reported": 8415,
+      "reserved": 0
+    }
+  },
+  "combined": {
+    "attempts": 22,
+    "failed": 3,
+    "reported": 37146,
+    "reserved": 26408
+  },
+  "continuation": {
+    "attempts": 5,
+    "failed": 1,
+    "reported": 5032,
+    "reserved": 8896
+  },
+  "owner": {
+    "attempts": 15,
+    "failed": 1,
+    "reported": 30858,
+    "reserved": 8740
+  }
+}

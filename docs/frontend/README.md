@@ -1,5 +1,7 @@
 # Procurely workspace
 
+See [Phase 5](../phase5/README.md) for the normal FastAPI application and latest results. This walkthrough intentionally uses the scripted test provider.
+
 ## Local walkthrough
 
 Use Node 22.19+, npm, the project's Python environment and the [authenticated local MongoDB instance](../data-engineering/README.md). Follow [backend setup](../ai-agent/README.md) for the reader account and Python packages. Keep both servers on loopback. No browser secrets or frontend environment file are required.
@@ -34,7 +36,7 @@ The optional [demo adapter](../../frontend/demo.py) injects fixed decisions into
 
 ## Verification
 
-Stop development servers first. Tests require ports 5184 and 8000 free and the configured local database. Playwright starts Vite and the scripted API, checks mock mode, runs Chromium and writes screenshots to the ignored `.local/phase4/` directory.
+Stop development servers first. Tests require ports 5184 and 8000 free and the configured local database. Playwright serves the built bundle with Vite preview and starts the scripted API, checks mock mode, runs Chromium and writes screenshots to the ignored `.local/phase5/` directory.
 
 ```powershell
 # From frontend

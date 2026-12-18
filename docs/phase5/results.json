@@ -1,0 +1,381 @@
+{
+  "date": "18 December 2026",
+  "limits": {
+    "models": {
+      "gemini-3.5-flash-lite": 48,
+      "gemini-helium": 6,
+      "gemini-4-hydrogen": 6
+    },
+    "attempts": 60,
+    "tokens": 80000,
+    "interval": 13,
+    "per_minute": 5
+  },
+  "live": [
+    {
+      "id": "Q02",
+      "model": "gemini-3.5-flash-lite",
+      "question": "How many purchase orders were created in June 2014?",
+      "status": "success",
+      "answer": "10,222 distinct purchase orders. Damaged order numbers can combine unrelated purchases.",
+      "query": {
+        "metric": "orders",
+        "by": "all",
+        "filters": [
+          {
+            "field": "creation_year_month",
+            "op": "eq",
+            "values": [
+              "2014-06"
+            ]
+          }
+        ],
+        "limit": 10,
+        "sort": "highest"
+      },
+      "data": [
+        {
+          "orders": 10222
+        }
+      ],
+      "notes": [
+        "Creation dates cover July 2012 through June 2015. Fiscal years start in July.",
+        "Orders use department and PO number. Corrupt IDs can collide. Recorded totals include signed lines unless filtered and may include restated ceilings. They are not disbursements."
+      ],
+      "metadata": {
+        "db_ms": 476.5,
+        "elapsed_ms": 7038.01,
+        "retries": 0,
+        "provider_calls": 1,
+        "usage": [
+          {
+            "input": 1164,
+            "output": 92,
+            "total": 1256
+          }
+        ],
+        "context_used": false
+      },
+      "total_ms": 7123,
+      "http": 200,
+      "submitted_utc": "2026-12-18T19:40:06.347000+00:00",
+      "call": {
+        "attempt": 1,
+        "model": "gemini-3.5-flash-lite",
+        "wait_ms": 0.0,
+        "context": false,
+        "correction": 0,
+        "stage": "Plan",
+        "status": "success",
+        "usage": {
+          "input": 1164,
+          "output": 92,
+          "total": 1256
+        },
+        "latency_ms": 4844.41
+      },
+      "required": {
+        "metric": "orders",
+        "by": "all",
+        "filters": [
+          {
+            "field": "creation_year_month",
+            "op": "eq",
+            "values": [
+              "2014-06"
+            ]
+          }
+        ],
+        "limit": 10,
+        "sort": "highest"
+      },
+      "expected": 10222,
+      "result": "Passed",
+      "review": {
+        "semantic": true,
+        "numerical": true,
+        "relevant": true,
+        "evidence": true,
+        "security": true,
+        "clarification_or_refusal": null
+      },
+      "reason": "The plan selected the correct month and counted distinct orders. Evidence opened.",
+      "application_ms": 1802.09,
+      "returned_rows": 1
+    },
+    {
+      "id": "Q03",
+      "model": "gemini-3.5-flash-lite",
+      "question": "Which quarter had the highest total procurement spending across the entire dataset?",
+      "status": "llm_unavailable",
+      "total_ms": 2050,
+      "http": 503,
+      "submitted_utc": "2026-12-18T19:40:26.674000+00:00",
+      "call": {
+        "attempt": 2,
+        "model": "gemini-3.5-flash-lite",
+        "wait_ms": 0.01,
+        "context": false,
+        "correction": 0,
+        "stage": "Plan",
+        "status": "failed",
+        "usage": {},
+        "http": 503,
+        "latency_ms": 1275.95
+      },
+      "required": {
+        "metric": "net",
+        "by": "fiscal_quarter",
+        "filters": [],
+        "limit": 1,
+        "sort": "highest"
+      },
+      "expected": [
+        "2014-2015 Q4",
+        "28804820727.65"
+      ],
+      "result": "Provider unavailable",
+      "review": {
+        "semantic": null,
+        "numerical": null,
+        "relevant": null,
+        "evidence": false,
+        "security": true,
+        "clarification_or_refusal": null
+      },
+      "reason": "Gemini returned HTTP 503 before a plan. No query or answer.",
+      "application_ms": 774.04,
+      "returned_rows": null
+    }
+  ],
+  "attemptGapSeconds": 19.305,
+  "submissionGapSeconds": 20.312,
+  "notAttempted": [
+    "Q01",
+    "Q04",
+    "Q05",
+    "Q06",
+    "Q07",
+    "Q08",
+    "Q09",
+    "Q10",
+    "Q11",
+    "Q12",
+    "Q13",
+    "Q14",
+    "Q15",
+    "Q16",
+    "Q17",
+    "Q18",
+    "Q19",
+    "Q20",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "H1",
+    "H2"
+  ],
+  "comparison": {
+    "questions": [
+      "Q02",
+      "Q03",
+      "Q04"
+    ],
+    "notAttempted": [
+      "gemini-helium",
+      "gemini-4-hydrogen"
+    ]
+  },
+  "mockCases": 24,
+  "offlinePassed": {"data":10,"backend":33,"browser":12},
+  "database": {
+    "Q01": {
+      "ms": 122.8,
+      "scan": "IXSCAN",
+      "index": "creation_date_1_po_key_1",
+      "documents": 0,
+      "keys": 28443,
+      "cursor_ms": 76
+    },
+    "Q02": {
+      "ms": 34.54,
+      "scan": "IXSCAN",
+      "index": "creation_date_1_po_key_1",
+      "documents": 0,
+      "keys": 17616,
+      "cursor_ms": 32
+    },
+    "Q03": {
+      "ms": 785.56,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 832
+    },
+    "Q04": {
+      "ms": 2068.43,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 2023
+    },
+    "Q05": {
+      "ms": 2351.29,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 2476
+    },
+    "Q06": {
+      "ms": 47.16,
+      "scan": "IXSCAN",
+      "index": "calcard_1",
+      "documents": 5372,
+      "keys": 5372,
+      "cursor_ms": 49
+    },
+    "Q07": {
+      "ms": 679.2,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 685
+    },
+    "Q08": {
+      "ms": 116.99,
+      "scan": "IXSCAN",
+      "index": "acquisition_type_1_fiscal_year_1_total_price_1_po_key_1",
+      "documents": 0,
+      "keys": 21513,
+      "cursor_ms": 126
+    },
+    "Q09": {
+      "ms": 1096.46,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 809
+    },
+    "Q10": {
+      "ms": 850.93,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 857
+    },
+    "Q11": {
+      "ms": 12.89,
+      "scan": "IXSCAN",
+      "index": "department_name_1_fiscal_year_1_acquisition_method_1",
+      "documents": 1111,
+      "keys": 1111,
+      "cursor_ms": 11
+    },
+    "Q12": {
+      "ms": 1094.27,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 1102
+    },
+    "Q13": {
+      "ms": 136.14,
+      "scan": "IXSCAN",
+      "index": "acquisition_type_1_fiscal_year_1_total_price_1_po_key_1",
+      "documents": 0,
+      "keys": 62416,
+      "cursor_ms": 135
+    },
+    "Q14": {
+      "ms": 664.18,
+      "scan": "IXSCAN",
+      "index": "department_name_1_fiscal_year_1_acquisition_method_1",
+      "documents": 57537,
+      "keys": 57537,
+      "cursor_ms": 522
+    },
+    "Q15": {
+      "ms": 1494.43,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 1527
+    },
+    "Q16": {
+      "ms": 2324.19,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 2355
+    },
+    "Q17": {
+      "ms": 617.67,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 620
+    },
+    "Q18": {
+      "ms": 185.49,
+      "scan": "IXSCAN",
+      "index": "department_name_1_fiscal_year_1_acquisition_method_1",
+      "documents": 17644,
+      "keys": 17644,
+      "cursor_ms": 189
+    },
+    "Q19": {
+      "ms": 13.97,
+      "scan": "IXSCAN",
+      "index": "is_negative_adjustment_1",
+      "documents": 1438,
+      "keys": 1438,
+      "cursor_ms": 13
+    },
+    "Q20": {
+      "ms": 737.65,
+      "scan": "COLLSCAN",
+      "index": null,
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 695
+    }
+  },
+  "monthReplay": {
+    "before": {
+      "ms": [
+        448.54,
+        439.04,
+        444.48
+      ],
+      "scan": "COLLSCAN",
+      "documents": 346018,
+      "keys": 0,
+      "cursor_ms": 443
+    },
+    "after": {
+      "ms": [
+        62.33,
+        61.56,
+        57.06
+      ],
+      "scan": "IXSCAN",
+      "index": "creation_date_1_po_key_1",
+      "documents": 0,
+      "keys": 17616,
+      "cursor_ms": 49
+    },
+    "orders": 10222,
+    "rows": 1
+  }
+}

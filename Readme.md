@@ -1,6 +1,16 @@
 # Procurely
 
-## Phase 4 workspace
+## Run Procurely
+
+Use the [Phase 5 setup and evaluation report](docs/phase5/README.md). Start the normal FastAPI application with the authenticated MongoDB reader configured. Inference defaults to disabled. For an authorized interactive session, use the scoped command in the report.
+
+```powershell
+.venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal run `cd frontend`, `npm.cmd ci`, `npm.cmd run build` and `npm.cmd run preview -- --host 127.0.0.1`. The Evaluation panel uses [saved Phase 5.1 evidence](docs/phase5/continuation.json). All three priority examples passed. A later HTTP 503 stopped the run before model comparison. See the [reliability report](docs/phase5/reliability.md) for the remaining limits and verification scope.
+
+## Optional Phase 4 scripted workspace
 
 The [frontend guide](docs/frontend/README.md) covers the React workspace, keyboard controls, offline testing and usability review. With the local MongoDB reader configured, run the scripted demo from the repository root.
 

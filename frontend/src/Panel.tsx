@@ -69,26 +69,3 @@ export function Dataset() {
     </>
   );
 }
-export function Evaluation() {
-  return (
-    <>
-      <p>Recorded project checks · December 18, 2026</p>
-      <h3>Database benchmarks</h3>
-      <p>
-        20 cases checked against source controls, including ambiguity and
-        coverage checks. No language model was involved.
-      </p>
-      <h3>Scripted agent</h3>
-      <p>
-        24 of 24 scenarios passed using predefined model decisions and local
-        MongoDB. These test the workflow, not model accuracy.
-      </p>
-      <h3>Historical live evaluation</h3>
-      <p>
-        Gemini 3.5 Flash Lite answered three of four attempted turns correctly.
-        The follow-up stopped on a provider error (503). Clarification and
-        refusal cases were skipped. Other models were untested.
-      </p>
-    </>
-  );
-}

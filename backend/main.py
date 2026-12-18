@@ -1,5 +1,7 @@
 import logging
 from contextlib import asynccontextmanager
+from time import perf_counter
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -11,7 +13,7 @@ from .agent import run
 from .config import MODELS, Failure, Settings
 from .database import database_error, reader, ready
 from .memory import ID_PATTERN, ConversationStore, Turn
-from .provider import Google, require_live
+from .provider import Google, diagnostic, require_live
 from .query import Query, Strict
 
 
@@ -76,11 +78,34 @@ def create_app(settings=None, provider=None, db=None, store=None):
 
     app = FastAPI(lifespan=lifespan)
 
+    @app.middleware("http")
+    async def correlate(request, call_next):
+        trace = {"request_id": uuid4().hex, "stage": "request", "attempts": 0}
+        request.state.trace = trace
+        request.state.started = perf_counter()
+        token = diagnostic.set(trace)
+        try:
+            response = await call_next(request)
+            response.headers["X-Request-ID"] = trace["request_id"]
+            return response
+        finally:
+            diagnostic.reset(token)
+
     @app.exception_handler(Failure)
     async def failed(request: Request, exc: Failure):
-        logging.getLogger("procurely").warning("request_failed code=%s", exc.code)
+        trace = request.state.trace
+        trace.update(
+            error=exc.code,
+            elapsed_ms=round((perf_counter() - request.state.started) * 1000, 2),
+        )
+        logging.getLogger("procurely").warning("request_failed %s", trace)
         return JSONResponse(
-            {"status": exc.code, "message": exc.message, "mock": provider.mock},
+            {
+                "diagnostic": trace,
+                "status": exc.code,
+                "message": exc.message,
+                "mock": provider.mock,
+            },
             status_code=exc.status,
         )
 
@@ -136,10 +161,12 @@ def create_app(settings=None, provider=None, db=None, store=None):
     @app.post("/api/chat", response_model=Reply)
     def chat(body: Chat):
         model = settings.select(body.model)
+        diagnostic.get().update(model=model, stage="admission")
         if not provider.mock:
             require_live(settings)
         cid, context = conversations.prepare(body.conversation_id)
         result = run(body.question, model, provider, database(), context=context)
+        result["metadata"].update(diagnostic.get())
         conversations.record(
             cid,
             Turn(

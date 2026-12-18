@@ -144,7 +144,19 @@ class ConversationStore:
             conv.turns.append(turn)
             if len(conv.turns) > self.max_turns:
                 conv.turns = conv.turns[-self.max_turns :]
-            if turn.status == "clarify":
+            if (
+                turn.status == "clarify"
+                and conv.pending_clarification
+                and re.fullmatch(
+                    r"(calendar|calender|fiscal|fy)( year)?[.!?]?",
+                    turn.question,
+                    re.IGNORECASE,
+                )
+            ):
+                conv.pending_clarification["clarification"] = (
+                    turn.clarification or ""
+                )[:240]
+            elif turn.status == "clarify":
                 conv.pending_clarification = {
                     "original_question": turn.question[:300],
                     "clarification": (turn.clarification or "")[:240],

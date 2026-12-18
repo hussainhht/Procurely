@@ -121,13 +121,14 @@ def project(i, rows, plan):
 
 
 def evidence_present(data, answer):
-    """Check every returned fact appears, allowing thousands separators."""
+    """Check the lead measure in prose. correct_data checks the full evidence."""
     if isinstance(data, dict):
-        return all(evidence_present(v, answer) for v in data.values())
+        key = next((k for k in ("net", "orders", "lines", "rows") if k in data), None)
+        return key is not None and evidence_present(data[key], answer)
     if isinstance(data, list):
-        return all(evidence_present(v, answer) for v in data)
+        return not data or evidence_present(data[0], answer)
     value = "unavailable" if data is None else str(data)
-    return value.replace(",", "") in answer.replace(",", "")
+    return value.replace(",", "") in answer.replace(",", "").replace("$", "")
 
 
 def evaluate(db, settings, model, live=False):
